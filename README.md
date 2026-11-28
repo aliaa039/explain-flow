@@ -142,3 +142,7 @@ You can add your own rows to teach the patterns your team uses.
 ## Contributing
 
 Issues and pull requests are welcome, especially new entries for the ideas catalog, template improvements (accessibility, keyboard navigation, print view) and stricter checks in `build.py`.
+
+## License
+
+Released under the [MIT License](LICENSE).
