@@ -1,0 +1,13 @@
+# Generated walkthroughs and their data files (may describe private code)
+/*.html
+/*.json
+
+# Python
+__pycache__/
+*.pyc
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
