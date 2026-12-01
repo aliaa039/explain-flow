@@ -4,6 +4,10 @@
 
 Point Claude at some code and say *"explain-flow this PR"*. You get back a single self-contained `.html` page: a diagram of the components, and Prev/Next buttons that walk you through the flow one component at a time. Each step explains what happens, why it is built that way, which system-design ideas it uses, how it can fail, and ends with a quiz question.
 
+![Step 3 of the welcome-email example: the worker is highlighted on the diagram, with the explanation below](docs/screenshot.png)
+
+**Try it:** open [`examples/welcome-email/welcome-email.html`](examples/welcome-email/welcome-email.html) in a browser. It walks through a small sign-up → outbox → worker → email provider flow ([source code](examples/welcome-email/app/)) in 6 steps, with 14 traced failures including 4 real gaps.
+
 ---
 
 ## Why
@@ -36,7 +40,14 @@ explain-flow/
 ├── references/
 │   └── ideas-catalog.md         # ~25 system-design ideas in beginner wording
 └── scripts/
-    └── build.py                 # Validates the JSON data and injects it into the template
+    └── build.py                 # Validates the JSON data, checks code snippets, builds the page
+examples/
+└── welcome-email/
+    ├── app/                     # A tiny runnable Python app (sign-up, outbox, worker, fake mailer)
+    ├── welcome-email.json       # The walkthrough data for it
+    └── welcome-email.html       # The built page
+tests/
+└── test_build.py                # Unit tests for build.py (python -m unittest discover -s tests)
 ```
 
 ## Installation
@@ -93,11 +104,21 @@ The studied project is never modified. The skill is read-only.
 If you already have a data file, you can build the page yourself:
 
 ```bash
-python explain-flow/scripts/build.py my-flow.json out/my-flow.html
-# built out/my-flow.html : 7 steps, 15 failures (3 gaps)
+python explain-flow/scripts/build.py my-flow.json out/my-flow.html --repo path/to/studied/project
+# built out/my-flow.html : 7 steps, 15 failures (3 gaps), code checked against --repo
 ```
 
-`build.py` checks the schema and stops with a clear message when something is wrong: missing fields, unknown node ids, two nodes in the same grid cell, invalid failure status, quiz answer out of range, and so on.
+`build.py` checks the data against the rules in `SKILL.md` and lists **every** problem at once: missing fields, unknown node ids, 5–12 steps, at most 10 nodes, grid limits (`col` 0–4, `row` 0–2), two nodes in one cell, an edge pointing at its own node, a `partial` / `gap` failure without a `fix`, quiz answers out of range, glossary entries and 3–6 takeaways. Nothing is written when a check fails.
+
+With `--repo`, it also checks that **the code is real**: every `code.file` must exist under that folder, the `lines` range must be inside the file, and every line of the snippet must appear there, in order (indentation is ignored, `...` lines mark skipped code, and the snippet may sit up to 3 lines outside the cited range). Run it against a checkout of exactly the code you studied.
+
+### Development
+
+```bash
+python -m unittest discover -s tests
+```
+
+GitHub Actions runs the tests on every push and pull request, rebuilds the example with `--repo`, and fails if the committed example page is out of date.
 
 ## Data format (short version)
 

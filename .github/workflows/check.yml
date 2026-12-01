@@ -1,0 +1,25 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Build the example with code checking
+        run: >
+          python explain-flow/scripts/build.py
+          examples/welcome-email/welcome-email.json
+          examples/welcome-email/welcome-email.html
+          --repo examples/welcome-email/app
+      - name: Example HTML is up to date
+        run: git diff --exit-code examples/welcome-email/welcome-email.html

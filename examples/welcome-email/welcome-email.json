@@ -1,0 +1,207 @@
+{
+  "title": "How a welcome email gets sent",
+  "subtitle": "A user signs up, and a background worker sends them a welcome email, even when the email provider is having a bad day.",
+  "source": "examples/welcome-email/app/ (api.py, worker.py, mailer.py, store.py)",
+  "bigPicture": {
+    "plain": "When someone signs up, the sign-up code does not send the email itself. It saves a small 'please send a welcome email' note in the database, in the same save as the new user. A separate worker program keeps checking for notes, sends the emails, and retries when the email provider fails.",
+    "analogy": "A hotel front desk. The receptionist checks you in and writes 'bring towels to room 12' on the job board. A housekeeper checks the board and does the jobs. If the lift is broken, the housekeeper tries again later; the receptionist never waits.",
+    "whyItMatters": "If sign-up sent the email directly, a slow or broken email provider would make sign-up slow or fail, and a crash at the wrong moment could create a user who never gets their email."
+  },
+  "nodes": [
+    {"id": "signup", "label": "sign_up()", "sub": "api.py", "kind": "edge", "col": 0, "row": 0},
+    {"id": "outbox", "label": "Outbox table", "sub": "store.py", "kind": "data", "col": 1, "row": 0},
+    {"id": "worker", "label": "Worker", "sub": "worker.py", "kind": "app", "col": 2, "row": 0},
+    {"id": "mailer", "label": "Email provider", "sub": "mailer.py (fake)", "kind": "ext", "col": 3, "row": 0},
+    {"id": "sentlog", "label": "Sent log", "sub": "sent_log table", "kind": "data", "col": 2, "row": 1},
+    {"id": "dead", "label": "Dead letters", "sub": "status = 'dead'", "kind": "risk", "col": 3, "row": 1}
+  ],
+  "edges": [
+    {"from": "signup", "to": "outbox", "label": "1 save"},
+    {"from": "outbox", "to": "worker", "label": "jobs"},
+    {"from": "worker", "to": "sentlog", "label": "sent already?"},
+    {"from": "worker", "to": "mailer", "label": "send"},
+    {"from": "worker", "to": "dead", "label": "gave up"}
+  ],
+  "steps": [
+    {
+      "node": "signup",
+      "title": "The front door checks the email address",
+      "plain": "sign_up() receives the email the user typed. It trims spaces, makes it lower-case, and rejects anything without an '@' and a dot after it before touching the database.",
+      "analogy": "A bouncer checking IDs at the door, so problems are caught outside instead of inside the club.",
+      "why": "Cleaning and checking input at the entrance means every later part can trust it. Without lower-casing, 'Ada@x.com' and 'ada@x.com' would count as two different users.",
+      "code": {
+        "file": "api.py",
+        "lines": "4-7",
+        "snippet": "def sign_up(db, email):\n    email = email.strip().lower()\n    if \"@\" not in email or \".\" not in email.split(\"@\")[-1]:\n        raise ValueError(\"invalid email address\")"
+      },
+      "ideas": [
+        {"name": "Fail fast / Validation", "plain": "Check input at the door and reject bad data immediately, before it can cause confusing errors deeper inside.", "here": "Lines 6-7 raise ValueError for an address with no '@' or no dot in the domain, before any database work starts."},
+        {"name": "Normalisation", "plain": "Turn equal-looking inputs into one standard form so they compare as equal.", "here": "Line 5 trims spaces and lower-cases the address, so the UNIQUE rule on users.email catches ' Ada@Example.com' and 'ada@example.com' as the same person."}
+      ],
+      "failures": [
+        {"what": "The user types 'ada@example' (no dot)", "effect": "Sign-up is refused straight away.", "handling": "Line 6 sees no '.' after the '@' and raises ValueError. Nothing is saved.", "status": "handled"},
+        {"what": "The check lets through an address that looks fine but does not exist", "effect": "The user row and email job are saved; the provider later bounces the email.", "handling": "The check only looks at the shape of the address. Nothing in the files I read confirms the address belongs to the user.", "status": "partial", "fix": "Send a confirmation link and only mark the account active once it is clicked."}
+      ],
+      "quiz": {
+        "q": "Why does sign_up() lower-case the email before saving it?",
+        "options": ["Lower-case text uses less disk space", "So the same person typing different capitals is recognised as one user", "Email providers reject capital letters"],
+        "answer": 1,
+        "explain": "Email addresses are case-insensitive in practice. Normalising first lets the database's UNIQUE rule spot the duplicate."
+      }
+    },
+    {
+      "node": "outbox",
+      "title": "The user and the email job are saved together",
+      "plain": "Inside one database transaction, sign_up() saves the new user and adds a row to the outbox table saying 'send the welcome email to this address'. Either both rows are saved or neither is. The job gets a unique key, welcome-<user id>.",
+      "analogy": "Signing a contract and filing the to-do slip in the same envelope: you can't end up with one without the other.",
+      "why": "The naive way is to save the user, then call the email provider. If the program crashes in between, or the provider is down, you get a user with no email. Writing the job into the same transaction means the job can never be lost, and sending can happen later at its own pace.",
+      "code": {
+        "file": "api.py",
+        "lines": "11-18",
+        "snippet": "with db:\n    cur = db.execute(\"INSERT INTO users (email) VALUES (?)\", (email,))\n    user_id = cur.lastrowid\n    db.execute(\n        \"INSERT INTO outbox (idempotency_key, to_addr, template) VALUES (?, ?, ?)\",\n        (f\"welcome-{user_id}\", email, \"welcome\"),\n    )\nreturn user_id"
+      },
+      "ideas": [
+        {"name": "Transaction", "plain": "A group of database changes that succeed together or fail together, never half-way.", "here": "`with db:` on line 11 commits both INSERTs at the end, or rolls both back if either raises."},
+        {"name": "Transactional outbox", "plain": "Save 'send this message' in the same transaction as the business change, then let another process send it.", "here": "The outbox row (lines 14-17) is written next to the users row, and worker.py sends it later."},
+        {"name": "Idempotency key", "plain": "A unique ticket number on a job, so if the same job turns up twice you can tell and skip the repeat.", "here": "Each job gets idempotency_key = 'welcome-<user id>' (line 16); the outbox column is UNIQUE and the worker checks it in sent_log."},
+        {"name": "Asynchronous work", "plain": "Instead of doing slow work now, leave a note and let someone else do it later. The caller doesn't wait.", "here": "sign_up() returns as soon as the rows are saved (line 18); it never talks to the email provider."}
+      ],
+      "failures": [
+        {"what": "The app crashes right after the transaction commits", "effect": "The user exists and the email still goes out later.", "handling": "The outbox row is already on disk with status 'pending', so the worker picks it up whenever it next runs.", "status": "handled"},
+        {"what": "The database fails half-way through the two INSERTs", "effect": "Sign-up fails; the user can try again.", "handling": "`with db:` rolls back the whole transaction, so there is never a user without a job or a job without a user.", "status": "handled"},
+        {"what": "The same email address signs up twice", "effect": "The second sign-up crashes with a raw database error instead of a friendly message.", "handling": "The UNIQUE rule on users.email raises sqlite3.IntegrityError inside the transaction. It is rolled back, so no duplicate email job is created, but sign_up() does not catch the error.", "status": "partial", "fix": "Catch sqlite3.IntegrityError in sign_up() and return a clear 'this email is already registered' answer."}
+      ],
+      "quiz": {
+        "q": "Why is the outbox row saved in the same transaction as the user, instead of calling the email provider right after saving the user?",
+        "options": ["It is faster to write two rows than one", "So a crash or provider outage can never leave a user without their welcome email job", "Because the email provider needs the user id first"],
+        "answer": 1,
+        "explain": "The transaction makes 'user exists' and 'email job exists' one fact. Sending can then be retried later without the job ever being lost."
+      }
+    },
+    {
+      "node": "worker",
+      "title": "The worker picks up pending jobs",
+      "plain": "A separate worker program runs in a loop. Each time, it asks the outbox for up to 10 jobs that are still 'pending' and whose next_try_at time has arrived, oldest first, and processes them one by one.",
+      "analogy": "The housekeeper checking the job board every few minutes and taking the oldest jobs that are due.",
+      "why": "Keeping sending in its own program means a slow provider only slows the worker, never sign-up. The 10-job limit keeps each round small, and next_try_at lets failed jobs wait before their next try.",
+      "code": {
+        "file": "worker.py",
+        "lines": "10-15",
+        "snippet": "def claim_batch(db, now, limit=10):\n    return db.execute(\n        \"SELECT id, idempotency_key, to_addr, template, attempts FROM outbox \"\n        \"WHERE status = 'pending' AND next_try_at <= ? ORDER BY id LIMIT ?\",\n        (now, limit),\n    ).fetchall()"
+      },
+      "ideas": [
+        {"name": "Producer–Consumer", "plain": "One side writes work (the producer), another side reads and does it (the consumer). They never call each other directly.", "here": "sign_up() produces outbox rows; claim_batch() and process() consume them. They only share the outbox table."},
+        {"name": "Polling", "plain": "Ask 'is there anything new?' on a timer, instead of being told.", "here": "run_forever() (worker.py lines 56-59) calls run_once() and then sleeps poll_seconds, 1 second by default."},
+        {"name": "Batching", "plain": "Take several jobs per round trip instead of one at a time.", "here": "LIMIT ? with limit=10 on line 13 caps each round at 10 jobs."}
+      ],
+      "failures": [
+        {"what": "Two worker copies run at the same time", "effect": "Both can read the same pending row and both send the email, so the user gets it twice.", "handling": "claim_batch() only SELECTs rows; it does not mark them as taken. The sent_log check in the next step happens before sending, so it cannot stop two workers that both check before either has finished.", "status": "gap", "fix": "Claim rows atomically, e.g. UPDATE outbox SET status = 'sending', claimed_at = ? WHERE id = ? AND status = 'pending', and only process rows where that update changed 1 row (or use SELECT ... FOR UPDATE SKIP LOCKED in Postgres)."},
+        {"what": "One job raises an unexpected error (a bug, a missing column)", "effect": "run_once() stops, the worker loop crashes, and no other emails are sent until someone restarts it. After a restart the same job crashes it again.", "handling": "process() only catches TemporaryError and PermanentError. Any other exception escapes run_once() and run_forever(), and the job stays 'pending' with its attempts unchanged.", "status": "gap", "fix": "Wrap each process() call in try/except Exception, log it, count it as a failed attempt, and move the job to 'dead' after MAX_ATTEMPTS, so one poison message can't stop the worker."}
+      ],
+      "quiz": {
+        "q": "What problem appears if you start two copies of this worker to send emails faster?",
+        "options": ["Nothing, the sent_log stops all duplicates", "Both can pick up the same pending job, so some users get two emails", "The database refuses the second worker"],
+        "answer": 1,
+        "explain": "Reading a row doesn't lock it. Both workers see it as pending and both send before either writes sent_log. Running many workers safely needs an atomic claim step."
+      }
+    },
+    {
+      "node": "sentlog",
+      "title": "Has this exact job been sent already?",
+      "plain": "Before sending, the worker looks for the job's idempotency key in the sent_log table. If it is there, the email already went out, so the worker just marks the job as sent and skips it. After a successful send, it writes the key into sent_log.",
+      "analogy": "A delivery driver checking the signed-receipt pile before dropping off a parcel, so the same parcel isn't delivered twice.",
+      "why": "Jobs can come round more than once, for example when the worker restarts after sending but before marking the job done. Remembering what was sent turns a repeat into a harmless skip.",
+      "code": {
+        "file": "worker.py",
+        "lines": "18-25",
+        "snippet": "def process(db, mailer, row, now):\n    msg_id, key, to_addr, template, attempts = row\n\n    # Already sent? Then this is a repeat, so skip it.\n    if db.execute(\"SELECT 1 FROM sent_log WHERE idempotency_key = ?\", (key,)).fetchone():\n        with db:\n            db.execute(\"UPDATE outbox SET status = 'sent' WHERE id = ?\", (msg_id,))\n        return \"duplicate\""
+      },
+      "ideas": [
+        {"name": "Idempotency", "plain": "Doing the same thing twice has the same effect as doing it once.", "here": "Line 22 checks sent_log for the key; a repeat returns 'duplicate' without calling the provider."},
+        {"name": "Check-then-act race", "plain": "Checking a condition and acting on it in two separate steps; something can change in between.", "here": "The check (line 22) and the sent_log write (line 46) are far apart, with the slow send in the middle, so two workers can both pass the check."}
+      ],
+      "failures": [
+        {"what": "The worker crashes after the provider sent the email but before sent_log is written", "effect": "After a restart the job is still 'pending', so the user gets the email a second time.", "handling": "sent_log is only written after mailer.send() returns (lines 45-47). A crash in that window leaves no record, so the next round sends again. Emails are sent at least once, not exactly once.", "status": "partial", "fix": "Pass the idempotency key to the email provider (most real providers accept one), so the provider itself drops the repeat."},
+        {"what": "The same job is processed again after it was fully recorded", "effect": "No second email.", "handling": "Line 22 finds the key in sent_log and line 24 marks the row 'sent', returning 'duplicate'.", "status": "handled"}
+      ],
+      "quiz": {
+        "q": "Why can't the sent_log check alone promise the user gets exactly one email?",
+        "options": ["Because sent_log is written only after the email is sent, so a crash in between leaves no record", "Because SQLite can't store text keys", "Because the provider ignores duplicates anyway"],
+        "answer": 0,
+        "explain": "There's a gap between 'email sent' and 'sent recorded'. A crash in that gap means the system can't know the email went out, so it sends again."
+      }
+    },
+    {
+      "node": "mailer",
+      "title": "Sending, and trying again when the provider is busy",
+      "plain": "The worker asks the email provider to send. If the provider says 'busy, try later' (TemporaryError), the worker adds 1 to the attempt count and schedules the next try further in the future each time: 4, 8, 16, then 32 seconds.",
+      "analogy": "Calling a busy friend: you don't redial every second, you wait a little longer each time.",
+      "why": "Most provider problems are short. Retrying turns a short outage into a short delay instead of a lost email. Waiting longer each time gives a struggling provider room to recover instead of hammering it.",
+      "code": {
+        "file": "worker.py",
+        "lines": "27-39",
+        "snippet": "try:\n    mailer.send(to_addr, template)\nexcept TemporaryError:\n    attempts += 1\n    with db:\n        ...\n        delay = BASE_DELAY * 2 ** attempts\n        db.execute(\"UPDATE outbox SET attempts = ?, next_try_at = ? WHERE id = ?\",\n                   (attempts, now + delay, msg_id))\n    return \"retry\""
+      },
+      "ideas": [
+        {"name": "Retry", "plain": "If something fails for a temporary reason, try again later instead of giving up.", "here": "On TemporaryError the job stays 'pending' with a new next_try_at (lines 36-38), so claim_batch() picks it up again later."},
+        {"name": "Exponential backoff", "plain": "Wait longer after each failure, usually doubling, so retries don't pile up on a sick service.", "here": "delay = BASE_DELAY * 2 ** attempts (line 36) with BASE_DELAY = 2 gives 4, 8, 16, 32 seconds."},
+        {"name": "Temporary vs permanent errors", "plain": "Some failures might work next time (timeouts); others never will (bad data). Treat them differently.", "here": "mailer.py defines TemporaryError and PermanentError, and process() has a separate except branch for each."}
+      ],
+      "failures": [
+        {"what": "The provider times out twice, then works", "effect": "The email arrives about 12 seconds late. demo.py shows exactly this: retry, retry, sent.", "handling": "Each TemporaryError increments attempts and pushes next_try_at forward; the third try succeeds and lines 45-47 record it.", "status": "handled"},
+        {"what": "The provider never answers at all (hangs)", "effect": "The worker waits forever on that one email and sends nothing else.", "handling": "mailer.send() has no timeout in the files I read, and the worker sets none, so a hang blocks the whole loop.", "status": "gap", "fix": "Give every provider call a timeout (a few seconds) and turn a timeout into TemporaryError."},
+        {"what": "Many emails fail at the same moment and all retry on the same schedule", "effect": "They all hit the recovering provider at the same instant, possibly knocking it over again.", "handling": "The delay is the same for every job with the same attempt count; there is no random spread.", "status": "partial", "fix": "Add jitter: multiply the delay by a random number between 0.5 and 1.5 so retries spread out."}
+      ],
+      "quiz": {
+        "q": "Why does the delay double after each failure instead of staying at 2 seconds?",
+        "options": ["To make the code shorter", "To give a struggling provider more and more time to recover instead of hammering it", "Because SQLite can only store powers of two"],
+        "answer": 1,
+        "explain": "Fixed fast retries add load exactly when the provider is weakest. Backing off lets it recover, and long outages cost fewer wasted calls."
+      }
+    },
+    {
+      "node": "dead",
+      "title": "Giving up on hopeless jobs",
+      "plain": "Some jobs should stop being retried. After 5 temporary failures, or straight away on a PermanentError (like an unknown template), the worker sets the job's status to 'dead'. Dead jobs are never picked up again.",
+      "analogy": "The post office's undeliverable-mail shelf: letters that can't be delivered go there instead of being carried around forever.",
+      "why": "Without a limit, a job that can never succeed would be retried forever, wasting work and filling logs. Parking it separately keeps the queue moving and leaves the bad job for a human to look at.",
+      "code": {
+        "file": "worker.py",
+        "lines": "29-43",
+        "snippet": "except TemporaryError:\n    attempts += 1\n    with db:\n        if attempts >= MAX_ATTEMPTS:\n            db.execute(\"UPDATE outbox SET status = 'dead', attempts = ? WHERE id = ?\",\n                       (attempts, msg_id))\n            return \"dead\"\n        ...\nexcept PermanentError:\n    with db:\n        db.execute(\"UPDATE outbox SET status = 'dead' WHERE id = ?\", (msg_id,))\n    return \"dead\""
+      },
+      "ideas": [
+        {"name": "Dead-letter queue (DLQ)", "plain": "After too many failed tries, move the message to a separate 'problem' pile for humans to inspect.", "here": "Here the 'pile' is the same outbox table with status = 'dead' (lines 33 and 42); claim_batch() only reads 'pending' rows, so dead jobs stop."},
+        {"name": "Retry limit", "plain": "A maximum number of tries before giving up.", "here": "MAX_ATTEMPTS = 5 (line 6) is checked on line 32."},
+        {"name": "Poison message", "plain": "A message that can never succeed, so retrying is pointless.", "here": "PermanentError (e.g. unknown template) goes to 'dead' on the first failure, without using up retries."}
+      ],
+      "failures": [
+        {"what": "A job goes 'dead' and nobody notices", "effect": "A real user never gets their welcome email and no one is told.", "handling": "The status changes to 'dead' and the function returns. Nothing in the files I read logs it, counts it or alerts anyone.", "status": "gap", "fix": "Log every dead job with its key and error, track the number of dead jobs as a metric, and alert when it goes above zero. Add a small admin command to reset a dead job to 'pending' after the cause is fixed."},
+        {"what": "The template name is misspelled", "effect": "The email is never sent, but retries aren't wasted on it.", "handling": "FakeMailer.send() raises PermanentError for an unknown template and lines 40-43 mark the job dead immediately.", "status": "handled"}
+      ],
+      "quiz": {
+        "q": "Why does PermanentError go to 'dead' on the first try, while TemporaryError gets 5 tries?",
+        "options": ["Retrying a permanent error can never work, so it would only waste time", "PermanentError is rarer", "The database can only store one retry"],
+        "answer": 0,
+        "explain": "A missing template will be missing next time too. Retries only make sense when something might change, like a provider coming back."
+      }
+    }
+  ],
+  "glossary": [
+    {"term": "Transaction", "def": "A group of database changes that are saved all together or not at all."},
+    {"term": "Outbox", "def": "A database table of messages waiting to be sent, written in the same transaction as the business change."},
+    {"term": "Idempotency key", "def": "A unique id on a job that lets the system spot and skip repeats."},
+    {"term": "Worker", "def": "A background program that takes jobs from a queue and does them."},
+    {"term": "Exponential backoff", "def": "Waiting longer (usually double) after each failed try before trying again."},
+    {"term": "Jitter", "def": "A small random change added to retry delays so many retries don't all happen at once."},
+    {"term": "Dead letter", "def": "A job the system has given up on, kept aside for a human to inspect."},
+    {"term": "At-least-once", "def": "A promise that every job is done, but sometimes more than once; duplicates must be handled."}
+  ],
+  "takeaways": [
+    "Save the business change and the 'send a message' job in one transaction, so neither can exist without the other.",
+    "Move slow outside calls to a background worker so users never wait on them.",
+    "Retry temporary failures with growing delays; give up immediately on permanent ones.",
+    "Retries mean duplicates: give every job an idempotency key and check it.",
+    "A dead-letter pile is only useful if someone is told when something lands in it."
+  ]
+}

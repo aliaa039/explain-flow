@@ -28,7 +28,7 @@ description: Turn a PR, branch, diff, feature folder or file into an interactive
 2. **Map the flow.** List the components (at most 10 nodes) and the order a request passes through them. Find the entry point (HTTP handler, queue listener, scheduled job, UI event).
 3. **For each step**, collect the facts from the code: what it does, why it's built that way, which ideas it uses (look them up in `references/ideas-catalog.md` for beginner wording), and every way it can fail. For each failure, trace what the code actually does next.
 4. **Write the data file** (`<slug>.json`) following the schema below.
-5. **Build:** `python <skill-dir>/scripts/build.py <slug>.json <out>.html`. The script checks the schema and fails loudly when something is wrong.
+5. **Build:** `python <skill-dir>/scripts/build.py <slug>.json <out>.html --repo <studied project root>`. The script checks the data against the rules in this file and lists every problem at once. `--repo` also checks that each `code.file` exists, that `lines` is inside the file, and that every snippet line appears there in order; `code.file` is relative to `--repo`. Fix every error and build again; never weaken a snippet just to pass. If you studied code that isn't checked out locally (e.g. a PR you only read with `gh pr diff`), check out the PR head first (`gh pr checkout <n>` in a separate worktree), or build without `--repo` and tell the user the snippets were not verified.
 6. **Check it:** open the HTML in the browser pane, click through every step, and check the console has no errors. Then tell the user the path, how many steps there are, and the top 1–3 gaps you found.
 
 ## Data schema (JSON)
@@ -74,6 +74,8 @@ description: Turn a PR, branch, diff, feature folder or file into an interactive
 - `kind` sets the colour: `edge` (entry point), `app` (our code), `data` (database/queue/cache), `ext` (outside service), `risk` (failure path, e.g. DLQ).
 - `col`/`row` is a small grid (col 0–4, row 0–2) used to place nodes. Lay the main path out left→right, and put failure paths (DLQ, retries) on a lower row.
 - `answer` is the 0-based index into `options`.
+- `code.lines` is `"28"` or `"28-38"`. In `code.snippet`, copy lines exactly (indentation may differ) and use a line containing only `...` for skipped code.
+- Every `partial` or `gap` failure needs a `fix`. `takeaways` has 3–6 items. `examples/welcome-email/welcome-email.json` in the repo is a complete, valid example.
 - The summary page (every idea with the steps that use it, every failure by status) is generated automatically from the steps. Don't write it by hand.
 - Optional per step: `tables` (a list of `{"title", "note"?, "cols": [...], "rows": [[...]]}`; every row has as many cells as `cols`; backticks in a cell render as code) and `trees` (one or a list of `{"title", "text"}`, an ASCII decision tree shown as preformatted text). Use them for question lists, check lists, config values and decision trees.
 - Optional top level: `appendix`, a list of tables in the same shape, shown on the summary page (e.g. every question a flow asks, with its source line).

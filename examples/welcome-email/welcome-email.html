@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How a welcome email gets sent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f6f4; --panel:#ffffff; --ink:#17181b; --muted:#6b6f78; --line:#e4e4e0; --soft:#f0f0ed;
+  --canvas:#fbfbfa; --dot:#dcdcd6; --node:#ffffff; --node-line:#dedfe3; --wire:#a3a7b0;
+  --accent:#ea580c; --accent-soft:#fff1e8; --on-accent:#ffffff;
+  --edge-c:#dbeafe; --edge-g:#1d4ed8; --app-c:#dcfce7; --app-g:#15803d; --data-c:#fef3c7; --data-g:#a16207;
+  --ext-c:#ede9fe; --ext-g:#6d28d9; --risk-c:#fee2e2; --risk-g:#b91c1c;
+  --ok:#15803d; --ok-bg:#dcfce7; --part:#a16207; --part-bg:#fef3c7; --gap:#b91c1c; --gap-bg:#fee2e2;
+  --code-bg:#f3f3f0;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b0d10; --panel:#111419; --ink:#e6e8ec; --muted:#8b92a0; --line:#232830; --soft:#171b21;
+    --canvas:#0b0d10; --dot:#1f242c; --node:#13161b; --node-line:#262b33; --wire:#4b5563;
+    --accent:#f97316; --accent-soft:#2a1a0e; --on-accent:#0b0d10;
+    --edge-c:#1e3a5f; --edge-g:#93c5fd; --app-c:#14352a; --app-g:#86efac; --data-c:#3a2f10; --data-g:#fcd34d;
+    --ext-c:#2e2650; --ext-g:#c4b5fd; --risk-c:#3f1515; --risk-g:#fca5a5;
+    --ok:#4ade80; --ok-bg:#12291c; --part:#fbbf24; --part-bg:#2e240b; --gap:#f87171; --gap-bg:#2f1313;
+    --code-bg:#0e1115;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b0d10; --panel:#111419; --ink:#e6e8ec; --muted:#8b92a0; --line:#232830; --soft:#171b21;
+  --canvas:#0b0d10; --dot:#1f242c; --node:#13161b; --node-line:#262b33; --wire:#4b5563;
+  --accent:#f97316; --accent-soft:#2a1a0e; --on-accent:#0b0d10;
+  --edge-c:#1e3a5f; --edge-g:#93c5fd; --app-c:#14352a; --app-g:#86efac; --data-c:#3a2f10; --data-g:#fcd34d;
+  --ext-c:#2e2650; --ext-g:#c4b5fd; --risk-c:#3f1515; --risk-g:#fca5a5;
+  --ok:#4ade80; --ok-bg:#12291c; --part:#fbbf24; --part-bg:#2e240b; --gap:#f87171; --gap-bg:#2f1313;
+  --code-bg:#0e1115;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15.5px/1.65 var(--sans);-webkit-font-smoothing:antialiased}
+code,pre{font-family:var(--mono)}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 16px 110px}
+header h1{font-size:1.5rem;line-height:1.25;margin:0 0 4px;font-weight:600;letter-spacing:-.015em}
+header p{margin:0;color:var(--muted)}
+.src{font-size:.8rem;color:var(--muted);margin-top:8px}
+.src code{background:var(--soft);border:1px solid var(--line);padding:1px 6px;border-radius:5px;font-size:.76rem}
+.progress{display:flex;gap:4px;flex-wrap:wrap;margin:20px 0 12px}
+.dot{min-width:30px;height:26px;padding:0 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--muted);
+  font:500 .74rem/1 var(--mono);cursor:pointer;display:grid;place-items:center}
+.dot:hover{border-color:var(--wire);color:var(--ink)}
+.dot.done{color:var(--ink);background:var(--soft)}
+.dot.cur{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.diagram{background:var(--canvas);background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:16px 16px;
+  border:1px solid var(--line);border-radius:12px;padding:14px 10px 10px;margin-bottom:16px}
+.diagram .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.diagram svg{width:100%;min-width:640px;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font:400 .74rem var(--sans);color:var(--muted);padding:8px 6px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{font:500 9.5px/1 var(--mono);font-style:normal;width:18px;height:18px;border-radius:4px;display:grid;place-items:center;background:var(--c);color:var(--g)}
+.node{cursor:pointer;transition:opacity .2s}
+.node .box{fill:var(--node);stroke:var(--node-line);stroke-width:1;transition:stroke .15s}
+.node:hover .box{stroke:var(--wire)}
+.node .ring{fill:none;stroke:var(--accent);stroke-width:4;opacity:0}
+.node text{font:500 13px var(--sans);fill:var(--ink)}
+.node text.sub{font:400 11px var(--sans);fill:var(--muted)}
+.node text.glyph{font:500 10px var(--mono)}
+.node.dim{opacity:.32}
+.node.cur .box{stroke:var(--accent);stroke-width:1.5}
+.node.cur .ring{opacity:.18}
+.node:focus{outline:none}
+.node:focus-visible .box{stroke:var(--accent)}
+.edge path{fill:none;stroke:var(--wire);stroke-width:1.2;transition:stroke .2s,opacity .2s}
+.edge .lab{opacity:0;transition:opacity .2s}
+.edge .lab rect{fill:var(--panel);stroke:var(--line)}
+.edge .lab text{font:400 10px var(--mono);fill:var(--muted)}
+.edge.dim{opacity:.25}
+.edge.lablayer{pointer-events:none}
+.edge.hot path{stroke:var(--accent);stroke-width:1.6;stroke-dasharray:5 4;animation:flow 1s linear infinite}
+.edge.hot .lab{opacity:1}
+.edge.hot .lab text{fill:var(--ink)}
+@keyframes flow{to{stroke-dashoffset:-9}}
+@media (prefers-reduced-motion: reduce){.edge.hot path{animation:none}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px}
+.kicker{font:500 .74rem var(--mono);color:var(--accent);letter-spacing:.02em}
+.card h2{font-size:1.32rem;margin:6px 0 14px;line-height:1.3;font-weight:600;letter-spacing:-.01em}
+h3{font-size:.95rem;margin:26px 0 10px;font-weight:600;display:flex;align-items:center;gap:8px}
+h3 .tag{font:500 .68rem var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
+.plain{font-size:1.02rem}
+.analogy{border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:0;background:var(--accent-soft);padding:12px 14px;margin:14px 0}
+.analogy b{color:var(--accent);font-weight:600}
+details.code{margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+details.code summary{cursor:pointer;padding:10px 14px;background:var(--soft);font-size:.86rem}
+details.code summary code{font-size:.8rem}
+details.code pre{margin:0;padding:14px;background:var(--code-bg);overflow-x:auto;font:12.5px/1.6 var(--mono);border-top:1px solid var(--line)}
+.ideas{display:grid;gap:6px}
+.idea{border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.idea:hover{border-color:var(--wire)}
+.idea summary{cursor:pointer;padding:10px 14px;font-weight:500;list-style:none;display:flex;gap:10px;align-items:center}
+.idea summary::-webkit-details-marker{display:none}
+.idea summary .n{font:500 .72rem var(--mono);color:var(--accent);background:var(--accent-soft);border-radius:5px;padding:1px 7px}
+.idea summary::after{content:"+";margin-left:auto;color:var(--muted);font:400 1rem var(--mono)}
+.idea[open] summary::after{content:"−"}
+.idea .body{padding:0 14px 12px}
+.idea .body p{margin:6px 0}
+.lbl{font:500 .68rem var(--mono);color:var(--muted);letter-spacing:.03em}
+.fails{display:grid;gap:8px}
+.fail{border:1px solid var(--line);border-left:3px solid var(--st);border-radius:0 10px 10px 0;padding:12px 14px}
+.fail .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.fail .top b{font-size:.96rem;font-weight:600}
+.pill{font:500 .68rem var(--mono);padding:2px 8px;border-radius:5px;white-space:nowrap;color:var(--st);background:var(--stbg)}
+.fail p{margin:6px 0 0}
+.st-handled{--st:var(--ok);--stbg:var(--ok-bg)}
+.st-partial{--st:var(--part);--stbg:var(--part-bg)}
+.st-gap{--st:var(--gap);--stbg:var(--gap-bg)}
+.quiz{border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:16px}
+.quiz button{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px;border-radius:8px;border:1px solid var(--line);
+  background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
+.quiz button:hover{border-color:var(--wire)}
+.quiz button.right{border-color:var(--ok);background:var(--ok-bg)}
+.quiz button.wrong{border-color:var(--gap);background:var(--gap-bg)}
+.quiz .ex{margin-top:8px;display:none}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font:500 .7rem var(--mono)}
+.tablewrap{overflow-x:auto}
+.chip{display:inline-block;font:500 .7rem var(--mono);padding:1px 7px;border-radius:5px;background:var(--soft);margin:2px 4px 2px 0;cursor:pointer;border:1px solid var(--line)}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.stat{flex:1 1 120px;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stat .v{font:600 1.5rem var(--mono)}
+dl.gl dt{font-weight:600;margin-top:10px}
+dl.gl dd{margin:2px 0 0 0;color:var(--muted)}
+ul.take li{margin:4px 0}
+nav.bar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);z-index:5}
+nav.bar .in{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;gap:10px;align-items:center}
+nav.bar button{font:500 .9rem var(--sans);padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+nav.bar button:hover:not(:disabled){border-color:var(--wire)}
+nav.bar button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+nav.bar button:disabled{opacity:.4;cursor:default}
+nav.bar .where{flex:1;text-align:center;color:var(--muted);font:400 .8rem var(--mono)}
+.hint{font-size:.78rem;color:var(--muted)}
+kbd{font:500 .7rem var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px}
+@media (max-width:600px){ .card{padding:16px} nav.bar .hint{display:none} }
+.node text.kind{font:500 9.5px var(--mono);letter-spacing:.06em}
+.tree{background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font:12.5px/1.6 var(--mono);margin:0;white-space:pre}
+table.dt td code{font-size:.78rem;background:var(--soft);border:1px solid var(--line);padding:0 4px;border-radius:4px;white-space:nowrap}
+table.dt td{font-size:.88rem}
+.tnote{margin:-4px 0 8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="title"></h1>
+    <p id="subtitle"></p>
+    <div class="src" id="source"></div>
+  </header>
+  <div class="progress" id="progress" aria-label="Steps"></div>
+  <div class="diagram">
+    <div class="scroll"><svg id="svg" role="img" aria-label="Flow diagram"></svg></div>
+    <div class="legend">
+      <span style="--c:var(--edge-c);--g:var(--edge-g)"><i>in</i>Entry point</span>
+      <span style="--c:var(--app-c);--g:var(--app-g)"><i>{ }</i>Our code</span>
+      <span style="--c:var(--data-c);--g:var(--data-g)"><i>db</i>Data / queue</span>
+      <span style="--c:var(--ext-c);--g:var(--ext-g)"><i>api</i>Outside service</span>
+      <span style="--c:var(--risk-c);--g:var(--risk-g)"><i>!</i>Failure path</span>
+    </div>
+  </div>
+  <main class="card" id="card" aria-live="polite"></main>
+</div>
+<nav class="bar"><div class="in">
+  <button id="prev">← Prev</button>
+  <div class="where" id="where"></div>
+  <span class="hint"><kbd>←</kbd> <kbd>→</kbd> to move</span>
+  <button id="next" class="primary">Next →</button>
+</div></nav>
+
+<script id="flow-data" type="application/json">{"title": "How a welcome email gets sent", "subtitle": "A user signs up, and a background worker sends them a welcome email, even when the email provider is having a bad day.", "source": "examples/welcome-email/app/ (api.py, worker.py, mailer.py, store.py)", "bigPicture": {"plain": "When someone signs up, the sign-up code does not send the email itself. It saves a small 'please send a welcome email' note in the database, in the same save as the new user. A separate worker program keeps checking for notes, sends the emails, and retries when the email provider fails.", "analogy": "A hotel front desk. The receptionist checks you in and writes 'bring towels to room 12' on the job board. A housekeeper checks the board and does the jobs. If the lift is broken, the housekeeper tries again later; the receptionist never waits.", "whyItMatters": "If sign-up sent the email directly, a slow or broken email provider would make sign-up slow or fail, and a crash at the wrong moment could create a user who never gets their email."}, "nodes": [{"id": "signup", "label": "sign_up()", "sub": "api.py", "kind": "edge", "col": 0, "row": 0}, {"id": "outbox", "label": "Outbox table", "sub": "store.py", "kind": "data", "col": 1, "row": 0}, {"id": "worker", "label": "Worker", "sub": "worker.py", "kind": "app", "col": 2, "row": 0}, {"id": "mailer", "label": "Email provider", "sub": "mailer.py (fake)", "kind": "ext", "col": 3, "row": 0}, {"id": "sentlog", "label": "Sent log", "sub": "sent_log table", "kind": "data", "col": 2, "row": 1}, {"id": "dead", "label": "Dead letters", "sub": "status = 'dead'", "kind": "risk", "col": 3, "row": 1}], "edges": [{"from": "signup", "to": "outbox", "label": "1 save"}, {"from": "outbox", "to": "worker", "label": "jobs"}, {"from": "worker", "to": "sentlog", "label": "sent already?"}, {"from": "worker", "to": "mailer", "label": "send"}, {"from": "worker", "to": "dead", "label": "gave up"}], "steps": [{"node": "signup", "title": "The front door checks the email address", "plain": "sign_up() receives the email the user typed. It trims spaces, makes it lower-case, and rejects anything without an '@' and a dot after it before touching the database.", "analogy": "A bouncer checking IDs at the door, so problems are caught outside instead of inside the club.", "why": "Cleaning and checking input at the entrance means every later part can trust it. Without lower-casing, 'Ada@x.com' and 'ada@x.com' would count as two different users.", "code": {"file": "api.py", "lines": "4-7", "snippet": "def sign_up(db, email):\n    email = email.strip().lower()\n    if \"@\" not in email or \".\" not in email.split(\"@\")[-1]:\n        raise ValueError(\"invalid email address\")"}, "ideas": [{"name": "Fail fast / Validation", "plain": "Check input at the door and reject bad data immediately, before it can cause confusing errors deeper inside.", "here": "Lines 6-7 raise ValueError for an address with no '@' or no dot in the domain, before any database work starts."}, {"name": "Normalisation", "plain": "Turn equal-looking inputs into one standard form so they compare as equal.", "here": "Line 5 trims spaces and lower-cases the address, so the UNIQUE rule on users.email catches ' Ada@Example.com' and 'ada@example.com' as the same person."}], "failures": [{"what": "The user types 'ada@example' (no dot)", "effect": "Sign-up is refused straight away.", "handling": "Line 6 sees no '.' after the '@' and raises ValueError. Nothing is saved.", "status": "handled"}, {"what": "The check lets through an address that looks fine but does not exist", "effect": "The user row and email job are saved; the provider later bounces the email.", "handling": "The check only looks at the shape of the address. Nothing in the files I read confirms the address belongs to the user.", "status": "partial", "fix": "Send a confirmation link and only mark the account active once it is clicked."}], "quiz": {"q": "Why does sign_up() lower-case the email before saving it?", "options": ["Lower-case text uses less disk space", "So the same person typing different capitals is recognised as one user", "Email providers reject capital letters"], "answer": 1, "explain": "Email addresses are case-insensitive in practice. Normalising first lets the database's UNIQUE rule spot the duplicate."}}, {"node": "outbox", "title": "The user and the email job are saved together", "plain": "Inside one database transaction, sign_up() saves the new user and adds a row to the outbox table saying 'send the welcome email to this address'. Either both rows are saved or neither is. The job gets a unique key, welcome-<user id>.", "analogy": "Signing a contract and filing the to-do slip in the same envelope: you can't end up with one without the other.", "why": "The naive way is to save the user, then call the email provider. If the program crashes in between, or the provider is down, you get a user with no email. Writing the job into the same transaction means the job can never be lost, and sending can happen later at its own pace.", "code": {"file": "api.py", "lines": "11-18", "snippet": "with db:\n    cur = db.execute(\"INSERT INTO users (email) VALUES (?)\", (email,))\n    user_id = cur.lastrowid\n    db.execute(\n        \"INSERT INTO outbox (idempotency_key, to_addr, template) VALUES (?, ?, ?)\",\n        (f\"welcome-{user_id}\", email, \"welcome\"),\n    )\nreturn user_id"}, "ideas": [{"name": "Transaction", "plain": "A group of database changes that succeed together or fail together, never half-way.", "here": "`with db:` on line 11 commits both INSERTs at the end, or rolls both back if either raises."}, {"name": "Transactional outbox", "plain": "Save 'send this message' in the same transaction as the business change, then let another process send it.", "here": "The outbox row (lines 14-17) is written next to the users row, and worker.py sends it later."}, {"name": "Idempotency key", "plain": "A unique ticket number on a job, so if the same job turns up twice you can tell and skip the repeat.", "here": "Each job gets idempotency_key = 'welcome-<user id>' (line 16); the outbox column is UNIQUE and the worker checks it in sent_log."}, {"name": "Asynchronous work", "plain": "Instead of doing slow work now, leave a note and let someone else do it later. The caller doesn't wait.", "here": "sign_up() returns as soon as the rows are saved (line 18); it never talks to the email provider."}], "failures": [{"what": "The app crashes right after the transaction commits", "effect": "The user exists and the email still goes out later.", "handling": "The outbox row is already on disk with status 'pending', so the worker picks it up whenever it next runs.", "status": "handled"}, {"what": "The database fails half-way through the two INSERTs", "effect": "Sign-up fails; the user can try again.", "handling": "`with db:` rolls back the whole transaction, so there is never a user without a job or a job without a user.", "status": "handled"}, {"what": "The same email address signs up twice", "effect": "The second sign-up crashes with a raw database error instead of a friendly message.", "handling": "The UNIQUE rule on users.email raises sqlite3.IntegrityError inside the transaction. It is rolled back, so no duplicate email job is created, but sign_up() does not catch the error.", "status": "partial", "fix": "Catch sqlite3.IntegrityError in sign_up() and return a clear 'this email is already registered' answer."}], "quiz": {"q": "Why is the outbox row saved in the same transaction as the user, instead of calling the email provider right after saving the user?", "options": ["It is faster to write two rows than one", "So a crash or provider outage can never leave a user without their welcome email job", "Because the email provider needs the user id first"], "answer": 1, "explain": "The transaction makes 'user exists' and 'email job exists' one fact. Sending can then be retried later without the job ever being lost."}}, {"node": "worker", "title": "The worker picks up pending jobs", "plain": "A separate worker program runs in a loop. Each time, it asks the outbox for up to 10 jobs that are still 'pending' and whose next_try_at time has arrived, oldest first, and processes them one by one.", "analogy": "The housekeeper checking the job board every few minutes and taking the oldest jobs that are due.", "why": "Keeping sending in its own program means a slow provider only slows the worker, never sign-up. The 10-job limit keeps each round small, and next_try_at lets failed jobs wait before their next try.", "code": {"file": "worker.py", "lines": "10-15", "snippet": "def claim_batch(db, now, limit=10):\n    return db.execute(\n        \"SELECT id, idempotency_key, to_addr, template, attempts FROM outbox \"\n        \"WHERE status = 'pending' AND next_try_at <= ? ORDER BY id LIMIT ?\",\n        (now, limit),\n    ).fetchall()"}, "ideas": [{"name": "Producer–Consumer", "plain": "One side writes work (the producer), another side reads and does it (the consumer). They never call each other directly.", "here": "sign_up() produces outbox rows; claim_batch() and process() consume them. They only share the outbox table."}, {"name": "Polling", "plain": "Ask 'is there anything new?' on a timer, instead of being told.", "here": "run_forever() (worker.py lines 56-59) calls run_once() and then sleeps poll_seconds, 1 second by default."}, {"name": "Batching", "plain": "Take several jobs per round trip instead of one at a time.", "here": "LIMIT ? with limit=10 on line 13 caps each round at 10 jobs."}], "failures": [{"what": "Two worker copies run at the same time", "effect": "Both can read the same pending row and both send the email, so the user gets it twice.", "handling": "claim_batch() only SELECTs rows; it does not mark them as taken. The sent_log check in the next step happens before sending, so it cannot stop two workers that both check before either has finished.", "status": "gap", "fix": "Claim rows atomically, e.g. UPDATE outbox SET status = 'sending', claimed_at = ? WHERE id = ? AND status = 'pending', and only process rows where that update changed 1 row (or use SELECT ... FOR UPDATE SKIP LOCKED in Postgres)."}, {"what": "One job raises an unexpected error (a bug, a missing column)", "effect": "run_once() stops, the worker loop crashes, and no other emails are sent until someone restarts it. After a restart the same job crashes it again.", "handling": "process() only catches TemporaryError and PermanentError. Any other exception escapes run_once() and run_forever(), and the job stays 'pending' with its attempts unchanged.", "status": "gap", "fix": "Wrap each process() call in try/except Exception, log it, count it as a failed attempt, and move the job to 'dead' after MAX_ATTEMPTS, so one poison message can't stop the worker."}], "quiz": {"q": "What problem appears if you start two copies of this worker to send emails faster?", "options": ["Nothing, the sent_log stops all duplicates", "Both can pick up the same pending job, so some users get two emails", "The database refuses the second worker"], "answer": 1, "explain": "Reading a row doesn't lock it. Both workers see it as pending and both send before either writes sent_log. Running many workers safely needs an atomic claim step."}}, {"node": "sentlog", "title": "Has this exact job been sent already?", "plain": "Before sending, the worker looks for the job's idempotency key in the sent_log table. If it is there, the email already went out, so the worker just marks the job as sent and skips it. After a successful send, it writes the key into sent_log.", "analogy": "A delivery driver checking the signed-receipt pile before dropping off a parcel, so the same parcel isn't delivered twice.", "why": "Jobs can come round more than once, for example when the worker restarts after sending but before marking the job done. Remembering what was sent turns a repeat into a harmless skip.", "code": {"file": "worker.py", "lines": "18-25", "snippet": "def process(db, mailer, row, now):\n    msg_id, key, to_addr, template, attempts = row\n\n    # Already sent? Then this is a repeat, so skip it.\n    if db.execute(\"SELECT 1 FROM sent_log WHERE idempotency_key = ?\", (key,)).fetchone():\n        with db:\n            db.execute(\"UPDATE outbox SET status = 'sent' WHERE id = ?\", (msg_id,))\n        return \"duplicate\""}, "ideas": [{"name": "Idempotency", "plain": "Doing the same thing twice has the same effect as doing it once.", "here": "Line 22 checks sent_log for the key; a repeat returns 'duplicate' without calling the provider."}, {"name": "Check-then-act race", "plain": "Checking a condition and acting on it in two separate steps; something can change in between.", "here": "The check (line 22) and the sent_log write (line 46) are far apart, with the slow send in the middle, so two workers can both pass the check."}], "failures": [{"what": "The worker crashes after the provider sent the email but before sent_log is written", "effect": "After a restart the job is still 'pending', so the user gets the email a second time.", "handling": "sent_log is only written after mailer.send() returns (lines 45-47). A crash in that window leaves no record, so the next round sends again. Emails are sent at least once, not exactly once.", "status": "partial", "fix": "Pass the idempotency key to the email provider (most real providers accept one), so the provider itself drops the repeat."}, {"what": "The same job is processed again after it was fully recorded", "effect": "No second email.", "handling": "Line 22 finds the key in sent_log and line 24 marks the row 'sent', returning 'duplicate'.", "status": "handled"}], "quiz": {"q": "Why can't the sent_log check alone promise the user gets exactly one email?", "options": ["Because sent_log is written only after the email is sent, so a crash in between leaves no record", "Because SQLite can't store text keys", "Because the provider ignores duplicates anyway"], "answer": 0, "explain": "There's a gap between 'email sent' and 'sent recorded'. A crash in that gap means the system can't know the email went out, so it sends again."}}, {"node": "mailer", "title": "Sending, and trying again when the provider is busy", "plain": "The worker asks the email provider to send. If the provider says 'busy, try later' (TemporaryError), the worker adds 1 to the attempt count and schedules the next try further in the future each time: 4, 8, 16, then 32 seconds.", "analogy": "Calling a busy friend: you don't redial every second, you wait a little longer each time.", "why": "Most provider problems are short. Retrying turns a short outage into a short delay instead of a lost email. Waiting longer each time gives a struggling provider room to recover instead of hammering it.", "code": {"file": "worker.py", "lines": "27-39", "snippet": "try:\n    mailer.send(to_addr, template)\nexcept TemporaryError:\n    attempts += 1\n    with db:\n        ...\n        delay = BASE_DELAY * 2 ** attempts\n        db.execute(\"UPDATE outbox SET attempts = ?, next_try_at = ? WHERE id = ?\",\n                   (attempts, now + delay, msg_id))\n    return \"retry\""}, "ideas": [{"name": "Retry", "plain": "If something fails for a temporary reason, try again later instead of giving up.", "here": "On TemporaryError the job stays 'pending' with a new next_try_at (lines 36-38), so claim_batch() picks it up again later."}, {"name": "Exponential backoff", "plain": "Wait longer after each failure, usually doubling, so retries don't pile up on a sick service.", "here": "delay = BASE_DELAY * 2 ** attempts (line 36) with BASE_DELAY = 2 gives 4, 8, 16, 32 seconds."}, {"name": "Temporary vs permanent errors", "plain": "Some failures might work next time (timeouts); others never will (bad data). Treat them differently.", "here": "mailer.py defines TemporaryError and PermanentError, and process() has a separate except branch for each."}], "failures": [{"what": "The provider times out twice, then works", "effect": "The email arrives about 12 seconds late. demo.py shows exactly this: retry, retry, sent.", "handling": "Each TemporaryError increments attempts and pushes next_try_at forward; the third try succeeds and lines 45-47 record it.", "status": "handled"}, {"what": "The provider never answers at all (hangs)", "effect": "The worker waits forever on that one email and sends nothing else.", "handling": "mailer.send() has no timeout in the files I read, and the worker sets none, so a hang blocks the whole loop.", "status": "gap", "fix": "Give every provider call a timeout (a few seconds) and turn a timeout into TemporaryError."}, {"what": "Many emails fail at the same moment and all retry on the same schedule", "effect": "They all hit the recovering provider at the same instant, possibly knocking it over again.", "handling": "The delay is the same for every job with the same attempt count; there is no random spread.", "status": "partial", "fix": "Add jitter: multiply the delay by a random number between 0.5 and 1.5 so retries spread out."}], "quiz": {"q": "Why does the delay double after each failure instead of staying at 2 seconds?", "options": ["To make the code shorter", "To give a struggling provider more and more time to recover instead of hammering it", "Because SQLite can only store powers of two"], "answer": 1, "explain": "Fixed fast retries add load exactly when the provider is weakest. Backing off lets it recover, and long outages cost fewer wasted calls."}}, {"node": "dead", "title": "Giving up on hopeless jobs", "plain": "Some jobs should stop being retried. After 5 temporary failures, or straight away on a PermanentError (like an unknown template), the worker sets the job's status to 'dead'. Dead jobs are never picked up again.", "analogy": "The post office's undeliverable-mail shelf: letters that can't be delivered go there instead of being carried around forever.", "why": "Without a limit, a job that can never succeed would be retried forever, wasting work and filling logs. Parking it separately keeps the queue moving and leaves the bad job for a human to look at.", "code": {"file": "worker.py", "lines": "29-43", "snippet": "except TemporaryError:\n    attempts += 1\n    with db:\n        if attempts >= MAX_ATTEMPTS:\n            db.execute(\"UPDATE outbox SET status = 'dead', attempts = ? WHERE id = ?\",\n                       (attempts, msg_id))\n            return \"dead\"\n        ...\nexcept PermanentError:\n    with db:\n        db.execute(\"UPDATE outbox SET status = 'dead' WHERE id = ?\", (msg_id,))\n    return \"dead\""}, "ideas": [{"name": "Dead-letter queue (DLQ)", "plain": "After too many failed tries, move the message to a separate 'problem' pile for humans to inspect.", "here": "Here the 'pile' is the same outbox table with status = 'dead' (lines 33 and 42); claim_batch() only reads 'pending' rows, so dead jobs stop."}, {"name": "Retry limit", "plain": "A maximum number of tries before giving up.", "here": "MAX_ATTEMPTS = 5 (line 6) is checked on line 32."}, {"name": "Poison message", "plain": "A message that can never succeed, so retrying is pointless.", "here": "PermanentError (e.g. unknown template) goes to 'dead' on the first failure, without using up retries."}], "failures": [{"what": "A job goes 'dead' and nobody notices", "effect": "A real user never gets their welcome email and no one is told.", "handling": "The status changes to 'dead' and the function returns. Nothing in the files I read logs it, counts it or alerts anyone.", "status": "gap", "fix": "Log every dead job with its key and error, track the number of dead jobs as a metric, and alert when it goes above zero. Add a small admin command to reset a dead job to 'pending' after the cause is fixed."}, {"what": "The template name is misspelled", "effect": "The email is never sent, but retries aren't wasted on it.", "handling": "FakeMailer.send() raises PermanentError for an unknown template and lines 40-43 mark the job dead immediately.", "status": "handled"}], "quiz": {"q": "Why does PermanentError go to 'dead' on the first try, while TemporaryError gets 5 tries?", "options": ["Retrying a permanent error can never work, so it would only waste time", "PermanentError is rarer", "The database can only store one retry"], "answer": 0, "explain": "A missing template will be missing next time too. Retries only make sense when something might change, like a provider coming back."}}], "glossary": [{"term": "Transaction", "def": "A group of database changes that are saved all together or not at all."}, {"term": "Outbox", "def": "A database table of messages waiting to be sent, written in the same transaction as the business change."}, {"term": "Idempotency key", "def": "A unique id on a job that lets the system spot and skip repeats."}, {"term": "Worker", "def": "A background program that takes jobs from a queue and does them."}, {"term": "Exponential backoff", "def": "Waiting longer (usually double) after each failed try before trying again."}, {"term": "Jitter", "def": "A small random change added to retry delays so many retries don't all happen at once."}, {"term": "Dead letter", "def": "A job the system has given up on, kept aside for a human to inspect."}, {"term": "At-least-once", "def": "A promise that every job is done, but sometimes more than once; duplicates must be handled."}], "takeaways": ["Save the business change and the 'send a message' job in one transaction, so neither can exist without the other.", "Move slow outside calls to a background worker so users never wait on them.", "Retry temporary failures with growing delays; give up immediately on permanent ones.", "Retries mean duplicates: give every job an idempotency key and check it.", "A dead-letter pile is only useful if someone is told when something lands in it."]}</script>
+<script>
+(function(){
+const F = JSON.parse(document.getElementById('flow-data').textContent);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+const STATUS = {handled:'Handled', partial:'Partly handled', gap:'Not handled'};
+const pages = [{type:'intro'}, ...F.steps.map((s,i)=>({type:'step', s, i})), {type:'summary'}];
+let cur = 0;
+try { const saved = parseInt(localStorage.getItem('ef:'+F.title),10); if(saved>=0 && saved<pages.length) cur = saved; } catch(e){}
+
+$('title').textContent = F.title;
+$('subtitle').textContent = F.subtitle || '';
+$('source').innerHTML = F.source ? 'Source: <code>'+esc(F.source)+'</code>' : '';
+document.title = F.title;
+
+// ---------- diagram ----------
+const CW=204, CH=112, BW=156, BH=66, PAD=18;
+const KIND = {edge:['in','ENTRY'], app:['{ }','CODE'], data:['db','DATA'], ext:['api','EXTERNAL'], risk:['!','RISK']};
+const nodeById = {}; F.nodes.forEach(n=>nodeById[n.id]=n);
+const maxC = Math.max(...F.nodes.map(n=>n.col)), maxR = Math.max(...F.nodes.map(n=>n.row));
+const W = (maxC+1)*CW + PAD*2 - (CW-BW), H = (maxR+1)*CH + PAD*2 - (CH-BH);
+const svg = $('svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+const pos = n => ({x: PAD + n.col*CW, y: PAD + n.row*CH});
+const center = n => { const p=pos(n); return {x:p.x+BW/2, y:p.y+BH/2}; };
+function port(n, toward){ // mid-point of the side of n that faces `toward`
+  const c=center(n), dx=toward.x-c.x, dy=toward.y-c.y;
+  if(Math.abs(dx)*BH >= Math.abs(dy)*BW) return {x:c.x+Math.sign(dx)*(BW/2+3), y:c.y, h:true};
+  return {x:c.x, y:c.y+Math.sign(dy)*(BH/2+3), h:false};
+}
+const ellip = (t,max) => t.length>max ? t.slice(0,max-1)+'…' : t;
+let labs = '';
+let html = `<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1L9,5L0,9z" fill="context-stroke"/></marker></defs>`;
+F.edges.forEach((e,k)=>{
+  const A=nodeById[e.from], B=nodeById[e.to]; if(!A||!B) return;
+  const a=port(A,center(B)), b=port(B,center(A));
+  const c = a.h ? `C${(a.x+b.x)/2},${a.y} ${(a.x+b.x)/2},${b.y}` : `C${a.x},${(a.y+b.y)/2} ${b.x},${(a.y+b.y)/2}`;
+  const mx=(a.x+b.x)/2, my=(a.y+b.y)/2, lw=e.label?e.label.length*6.2+12:0;
+  html += `<g class="edge" data-from="${esc(e.from)}" data-to="${esc(e.to)}">
+    <path d="M${a.x},${a.y}${c} ${b.x},${b.y}" marker-end="url(#ar)"/>
+    </g>`;
+  if(e.label) labs += `<g class="edge lablayer" data-from="${esc(e.from)}" data-to="${esc(e.to)}"><g class="lab"><rect x="${mx-lw/2}" y="${my-9}" width="${lw}" height="18" rx="4"/><text x="${mx}" y="${my+3.5}" text-anchor="middle">${esc(e.label)}</text></g></g>`;
+});
+F.nodes.forEach(n=>{
+  const p=pos(n), k=KIND[n.kind]?n.kind:'app', [glyph,kname]=KIND[k];
+  const stepIdx = F.steps.findIndex(s=>s.node===n.id);
+  html += `<g class="node" data-id="${esc(n.id)}" data-step="${stepIdx}" tabindex="0" role="button" aria-label="${esc(n.label)}">
+    <rect class="ring" x="${p.x-3}" y="${p.y-3}" width="${BW+6}" height="${BH+6}" rx="11"/>
+    <rect class="box" x="${p.x}" y="${p.y}" width="${BW}" height="${BH}" rx="8"/>
+    <rect x="${p.x+10}" y="${p.y+12}" width="24" height="24" rx="5" fill="var(--${k}-c)"/>
+    <text class="glyph" x="${p.x+22}" y="${p.y+27.5}" text-anchor="middle" style="fill:var(--${k}-g)">${glyph}</text>
+    <text class="kind" x="${p.x+44}" y="${p.y+20}" style="fill:var(--${k}-g)" data-k="${kname}">${kname}</text>
+    <text x="${p.x+44}" y="${p.y+36}">${esc(ellip(n.label,16))}</text>
+    <text class="sub" x="${p.x+44}" y="${p.y+52}">${esc(ellip(n.sub||'',19))}</text><title>${esc(n.label)}${n.sub?' — '+esc(n.sub):''}</title></g>`;
+});
+svg.innerHTML = html + labs;
+svg.querySelectorAll('.node').forEach(g=>{
+  const go=()=>{ const s=+g.dataset.step; if(s>=0) show(s+1); };
+  g.addEventListener('click', go);
+  g.addEventListener('keydown', ev=>{ if(ev.key==='Enter') go(); });
+});
+
+function paintDiagram(page){
+  const active = page.type==='step' ? page.s.node : null;
+  const visited = new Set(F.steps.slice(0, page.type==='step'?page.i:0).map(s=>s.node));
+  svg.querySelectorAll('.node').forEach(g=>{
+    const id=g.dataset.id;
+    g.classList.toggle('cur', id===active);
+    g.classList.toggle('dim', !!active && id!==active && !visited.has(id));
+    const kt=g.querySelector('.kind'); kt.textContent = kt.dataset.k + (id===active?' · NOW':'');
+  });
+  svg.querySelectorAll('.edge').forEach(g=>{
+    const hot = active && (g.dataset.to===active || g.dataset.from===active);
+    g.classList.toggle('hot', !!hot);
+    g.classList.toggle('dim', !!active && !hot);
+  });
+}
+
+// ---------- progress ----------
+function paintProgress(){
+  $('progress').innerHTML = pages.map((p,i)=>{
+    const label = p.type==='intro' ? 'start' : p.type==='summary' ? 'end' : (p.i+1);
+    const title = p.type==='intro' ? 'Big picture' : p.type==='summary' ? 'Summary' : p.s.title;
+    return `<button class="dot ${i===cur?'cur':i<cur?'done':''}" data-i="${i}" title="${esc(title)}" aria-label="${esc(title)}">${label}</button>`;
+  }).join('');
+  $('progress').querySelectorAll('.dot').forEach(b=>b.onclick=()=>show(+b.dataset.i));
+}
+
+// ---------- renderers ----------
+function cell(c){ return esc(c).replace(/`([^`]+)`/g,'<code>$1</code>'); }
+function tablesHTML(tables){
+  if(!tables||!tables.length) return '';
+  return tables.map(t=>`<h3>${esc(t.title||'')}</h3>${t.note?`<p class="hint tnote">${cell(t.note)}</p>`:''}
+    <div class="tablewrap"><table class="dt"><tr>${t.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr>
+    ${t.rows.map(r=>`<tr>${r.map(c=>`<td>${cell(c)}</td>`).join('')}</tr>`).join('')}</table></div>`).join('');
+}
+function treesHTML(trees){
+  if(!trees) return '';
+  return [].concat(trees).map(t=>`<h3>${esc(t.title||'Decision tree')}</h3><pre class="tree">${esc(t.text)}</pre>`).join('');
+}
+function ideasHTML(ideas){
+  if(!ideas||!ideas.length) return '';
+  return `<h3>System-design ideas used here</h3><div class="ideas">` + ideas.map((d,k)=>`
+    <details class="idea"><summary><span class="n">${k+1}</span>${esc(d.name)}</summary>
+    <div class="body"><p><span class="lbl">What it means</span><br>${esc(d.plain)}</p>
+    <p><span class="lbl">How this code uses it</span><br>${esc(d.here)}</p></div></details>`).join('') + `</div>`;
+}
+function failsHTML(fails){
+  if(!fails||!fails.length) return '';
+  return `<h3>What can go wrong, and what the code does about it</h3><div class="fails">` + fails.map(f=>`
+    <div class="fail st-${esc(f.status)}"><div class="top"><b>${esc(f.what)}</b><span class="pill">${STATUS[f.status]||esc(f.status)}</span></div>
+    <p><span class="lbl">What happens</span><br>${esc(f.effect)}</p>
+    <p><span class="lbl">How it's handled</span><br>${esc(f.handling)}</p>
+    ${f.fix?`<p><span class="lbl">How to make it better</span><br>${esc(f.fix)}</p>`:''}</div>`).join('') + `</div>`;
+}
+function quizHTML(q, key){
+  if(!q) return '';
+  return `<h3>Check yourself</h3><div class="quiz" data-key="${key}"><p style="margin-top:0"><b>${esc(q.q)}</b></p>
+    ${q.options.map((o,k)=>`<button data-k="${k}">${esc(o)}</button>`).join('')}
+    <div class="ex">${esc(q.explain)}</div></div>`;
+}
+function wireQuiz(q){
+  const box = $('card').querySelector('.quiz'); if(!box||!q) return;
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    const k=+b.dataset.k;
+    box.querySelectorAll('button').forEach(x=>{ x.classList.remove('right','wrong'); if(+x.dataset.k===q.answer) x.classList.add('right'); });
+    if(k!==q.answer) b.classList.add('wrong');
+    const ex=box.querySelector('.ex'); ex.style.display='block';
+    ex.innerHTML = (k===q.answer?'<b style="color:var(--ok)">Right.</b> ':'<b style="color:var(--gap)">Not quite.</b> ') + esc(q.explain);
+  });
+}
+
+function renderIntro(){
+  const b=F.bigPicture||{};
+  return `<div class="kicker">Start here · The big picture</div><h2>${esc(F.title)}</h2>
+    <p class="plain">${esc(b.plain)}</p>
+    ${b.analogy?`<div class="analogy"><b>Think of it like this:</b> ${esc(b.analogy)}</div>`:''}
+    ${b.whyItMatters?`<h3>Why this design matters</h3><p>${esc(b.whyItMatters)}</p>`:''}
+    <h3>How to use this page</h3>
+    <p>Press <b>Next</b> to walk through the flow one component at a time. The highlighted box in the diagram is the one being explained. Each step has: what it does, why it's built that way, the system-design ideas it uses (click to open), how it can fail, and a small quiz.</p>
+    <p class="hint">${F.steps.length} steps · status colours: <span class="pill st-handled">Handled</span> <span class="pill st-partial">Partly handled</span> <span class="pill st-gap">Not handled</span></p>`;
+}
+function renderStep(s,i){
+  const node=nodeById[s.node]||{};
+  return `<div class="kicker">Step ${i+1} of ${F.steps.length} · ${esc(node.label||'')}</div><h2>${esc(s.title)}</h2>
+    <p class="plain">${esc(s.plain)}</p>
+    ${s.analogy?`<div class="analogy"><b>Think of it like this:</b> ${esc(s.analogy)}</div>`:''}
+    ${s.why?`<h3>Why is it built this way?</h3><p>${esc(s.why)}</p>`:''}
+    ${s.code?`<details class="code"><summary>See the real code: <code>${esc(s.code.file)}${s.code.lines?':'+esc(s.code.lines):''}</code></summary><pre><code>${esc(s.code.snippet)}</code></pre></details>`:''}
+    ${treesHTML(s.trees)}${tablesHTML(s.tables)}
+    ${ideasHTML(s.ideas)}${failsHTML(s.failures)}${quizHTML(s.quiz,i)}`;
+}
+function renderSummary(){
+  const ideaMap = new Map();
+  F.steps.forEach((s,i)=>(s.ideas||[]).forEach(d=>{
+    const k=d.name.trim(); if(!ideaMap.has(k)) ideaMap.set(k,{d,steps:[]}); ideaMap.get(k).steps.push(i);
+  }));
+  const fails = F.steps.flatMap((s,i)=>(s.failures||[]).map(f=>({...f,i})));
+  const count = st => fails.filter(f=>f.status===st).length;
+  const order = {gap:0, partial:1, handled:2};
+  const sorted = [...fails].sort((a,b)=>(order[a.status]??3)-(order[b.status]??3));
+  const chip = i => `<span class="chip" data-go="${i+1}">Step ${i+1}</span>`;
+  return `<div class="kicker">Summary</div><h2>What you learned</h2>
+    <div class="stats">
+      <div class="stat"><div class="v">${ideaMap.size}</div><div class="hint">design ideas</div></div>
+      <div class="stat st-handled"><div class="v" style="color:var(--st)">${count('handled')}</div><div class="hint">failures handled</div></div>
+      <div class="stat st-partial"><div class="v" style="color:var(--st)">${count('partial')}</div><div class="hint">partly handled</div></div>
+      <div class="stat st-gap"><div class="v" style="color:var(--st)">${count('gap')}</div><div class="hint">not handled</div></div>
+    </div>
+    ${F.takeaways?`<h3>Key lessons</h3><ul class="take">${F.takeaways.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
+    <h3>Every design idea in this flow</h3><div class="tablewrap"><table><tr><th>#</th><th>Idea</th><th>What it means</th><th>Where</th></tr>
+    ${[...ideaMap.values()].map((v,k)=>`<tr><td>${k+1}</td><td><b>${esc(v.d.name)}</b></td><td>${esc(v.d.plain)}</td><td>${v.steps.map(chip).join('')}</td></tr>`).join('')}</table></div>
+    <h3>All failures, worst first</h3><div class="tablewrap"><table><tr><th>Status</th><th>Failure</th><th>Fix / handling</th><th>Where</th></tr>
+    ${sorted.map(f=>`<tr class="st-${esc(f.status)}"><td><span class="pill">${STATUS[f.status]||esc(f.status)}</span></td><td>${esc(f.what)}</td><td>${esc(f.fix||f.handling)}</td><td>${chip(f.i)}</td></tr>`).join('')}</table></div>
+    ${tablesHTML(F.appendix)}
+    ${F.glossary?`<h3>Glossary</h3><dl class="gl">${F.glossary.map(g=>`<dt>${esc(g.term)}</dt><dd>${esc(g.def)}</dd>`).join('')}</dl>`:''}`;
+}
+
+function show(i){
+  cur = Math.max(0, Math.min(pages.length-1, i));
+  try{ localStorage.setItem('ef:'+F.title, cur); }catch(e){}
+  const p = pages[cur];
+  $('card').innerHTML = p.type==='intro' ? renderIntro() : p.type==='summary' ? renderSummary() : renderStep(p.s,p.i);
+  if(p.type==='step') wireQuiz(p.s.quiz);
+  $('card').querySelectorAll('[data-go]').forEach(c=>c.onclick=()=>show(+c.dataset.go));
+  paintDiagram(p); paintProgress();
+  $('prev').disabled = cur===0;
+  $('next').textContent = cur===pages.length-1 ? 'Back to start ↺' : cur===pages.length-2 ? 'Summary →' : 'Next →';
+  $('where').textContent = p.type==='intro' ? 'Big picture' : p.type==='summary' ? 'Summary' : `Step ${p.i+1} / ${F.steps.length}`;
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+$('prev').onclick=()=>show(cur-1);
+$('next').onclick=()=>show(cur===pages.length-1?0:cur+1);
+document.addEventListener('keydown', e=>{
+  if(e.target.closest && e.target.closest('input,textarea')) return;
+  if(e.key==='ArrowRight') show(cur===pages.length-1?cur:cur+1);
+  if(e.key==='ArrowLeft') show(cur-1);
+});
+show(cur);
+})();
+</script>
+</body>
+</html>
