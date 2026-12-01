@@ -16,6 +16,16 @@ def fail(msg):
     sys.exit(f"explain-flow build error: {msg}")
 
 
+def check_tables(tables, where):
+    for t in tables:
+        cols = t.get("cols")
+        if not cols or not isinstance(t.get("rows"), list):
+            fail(f"{where} table '{t.get('title', '?')}' needs 'cols' and 'rows'")
+        for r in t["rows"]:
+            if len(r) != len(cols):
+                fail(f"{where} table '{t.get('title', '?')}' row has {len(r)} cells, expected {len(cols)}: {r[:1]}")
+
+
 def check(d):
     for k in ("title", "nodes", "edges", "steps"):
         if k not in d:
@@ -54,9 +64,14 @@ def check(d):
                     fail(f"step {i} failure missing '{k}'")
             if f["status"] not in STATUSES:
                 fail(f"step {i} failure status must be one of {sorted(STATUSES)}")
+        check_tables(s.get("tables", []), f"step {i}")
         q = s.get("quiz")
         if q and not (0 <= q.get("answer", -1) < len(q.get("options", []))):
             fail(f"step {i} quiz answer index out of range")
+
+
+def check_appendix(d):
+    check_tables(d.get("appendix", []), "appendix")
 
 
 def main():
@@ -64,6 +79,7 @@ def main():
         fail("usage: python build.py <data.json> <out.html>")
     data = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
     check(data)
+    check_appendix(data)
     tpl = (pathlib.Path(__file__).parent.parent / "assets" / "template.html").read_text(encoding="utf-8")
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     out = tpl.replace("__TITLE__", html.escape(data["title"])).replace("__FLOW_DATA__", payload)
