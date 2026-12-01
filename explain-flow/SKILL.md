@@ -75,6 +75,8 @@ description: Turn a PR, branch, diff, feature folder or file into an interactive
 - `col`/`row` is a small grid (col 0–4, row 0–2) used to place nodes. Lay the main path out left→right, and put failure paths (DLQ, retries) on a lower row.
 - `answer` is the 0-based index into `options`.
 - The summary page (every idea with the steps that use it, every failure by status) is generated automatically from the steps. Don't write it by hand.
+- Optional per step: `tables` (a list of `{"title", "note"?, "cols": [...], "rows": [[...]]}`; every row has as many cells as `cols`; backticks in a cell render as code) and `trees` (one or a list of `{"title", "text"}`, an ASCII decision tree shown as preformatted text). Use them for question lists, check lists, config values and decision trees.
+- Optional top level: `appendix`, a list of tables in the same shape, shown on the summary page (e.g. every question a flow asks, with its source line).
 
 ## Writing quality checklist
 

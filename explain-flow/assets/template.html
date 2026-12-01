@@ -4,115 +4,151 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#f7f7f5; --panel:#ffffff; --ink:#1c1c1a; --muted:#64645f; --line:#e2e2dc; --soft:#f0f0ec;
-  --accent:#2f5bd3; --accent-soft:#e7edfc;
-  --edge-f:#dbeafe; --edge-s:#2563eb; --app-f:#dcfce7; --app-s:#16a34a; --data-f:#fef9c3; --data-s:#ca8a04;
-  --ext-f:#fee2e2; --ext-s:#dc2626; --risk-f:#fecaca; --risk-s:#b91c1c;
+  --bg:#f6f6f4; --panel:#ffffff; --ink:#17181b; --muted:#6b6f78; --line:#e4e4e0; --soft:#f0f0ed;
+  --canvas:#fbfbfa; --dot:#dcdcd6; --node:#ffffff; --node-line:#dedfe3; --wire:#a3a7b0;
+  --accent:#ea580c; --accent-soft:#fff1e8; --on-accent:#ffffff;
+  --edge-c:#dbeafe; --edge-g:#1d4ed8; --app-c:#dcfce7; --app-g:#15803d; --data-c:#fef3c7; --data-g:#a16207;
+  --ext-c:#ede9fe; --ext-g:#6d28d9; --risk-c:#fee2e2; --risk-g:#b91c1c;
   --ok:#15803d; --ok-bg:#dcfce7; --part:#a16207; --part-bg:#fef3c7; --gap:#b91c1c; --gap-bg:#fee2e2;
-  --code-bg:#f3f3ef;
+  --code-bg:#f3f3f0;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#141413; --panel:#1d1d1b; --ink:#ececea; --muted:#a3a39d; --line:#33332f; --soft:#262623;
-    --accent:#7d9cf0; --accent-soft:#1f2a47;
-    --edge-f:#172554; --edge-s:#60a5fa; --app-f:#14331f; --app-s:#4ade80; --data-f:#3a3110; --data-s:#facc15;
-    --ext-f:#3b1515; --ext-s:#f87171; --risk-f:#4a1414; --risk-s:#f87171;
-    --ok:#4ade80; --ok-bg:#14331f; --part:#fbbf24; --part-bg:#3a2e0d; --gap:#f87171; --gap-bg:#3b1515;
-    --code-bg:#252522;
+    --bg:#0b0d10; --panel:#111419; --ink:#e6e8ec; --muted:#8b92a0; --line:#232830; --soft:#171b21;
+    --canvas:#0b0d10; --dot:#1f242c; --node:#13161b; --node-line:#262b33; --wire:#4b5563;
+    --accent:#f97316; --accent-soft:#2a1a0e; --on-accent:#0b0d10;
+    --edge-c:#1e3a5f; --edge-g:#93c5fd; --app-c:#14352a; --app-g:#86efac; --data-c:#3a2f10; --data-g:#fcd34d;
+    --ext-c:#2e2650; --ext-g:#c4b5fd; --risk-c:#3f1515; --risk-g:#fca5a5;
+    --ok:#4ade80; --ok-bg:#12291c; --part:#fbbf24; --part-bg:#2e240b; --gap:#f87171; --gap-bg:#2f1313;
+    --code-bg:#0e1115;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#141413; --panel:#1d1d1b; --ink:#ececea; --muted:#a3a39d; --line:#33332f; --soft:#262623;
-  --accent:#7d9cf0; --accent-soft:#1f2a47;
-  --edge-f:#172554; --edge-s:#60a5fa; --app-f:#14331f; --app-s:#4ade80; --data-f:#3a3110; --data-s:#facc15;
-  --ext-f:#3b1515; --ext-s:#f87171; --risk-f:#4a1414; --risk-s:#f87171;
-  --ok:#4ade80; --ok-bg:#14331f; --part:#fbbf24; --part-bg:#3a2e0d; --gap:#f87171; --gap-bg:#3b1515;
-  --code-bg:#252522;
+  --bg:#0b0d10; --panel:#111419; --ink:#e6e8ec; --muted:#8b92a0; --line:#232830; --soft:#171b21;
+  --canvas:#0b0d10; --dot:#1f242c; --node:#13161b; --node-line:#262b33; --wire:#4b5563;
+  --accent:#f97316; --accent-soft:#2a1a0e; --on-accent:#0b0d10;
+  --edge-c:#1e3a5f; --edge-g:#93c5fd; --app-c:#14352a; --app-g:#86efac; --data-c:#3a2f10; --data-g:#fcd34d;
+  --ext-c:#2e2650; --ext-g:#c4b5fd; --risk-c:#3f1515; --risk-g:#fca5a5;
+  --ok:#4ade80; --ok-bg:#12291c; --part:#fbbf24; --part-bg:#2e240b; --gap:#f87171; --gap-bg:#2f1313;
+  --code-bg:#0e1115;
 }
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 110px}
-header h1{font-size:1.55rem;line-height:1.25;margin:0 0 4px}
+body{background:var(--bg);color:var(--ink);font:15.5px/1.65 var(--sans);-webkit-font-smoothing:antialiased}
+code,pre{font-family:var(--mono)}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 16px 110px}
+header h1{font-size:1.5rem;line-height:1.25;margin:0 0 4px;font-weight:600;letter-spacing:-.015em}
 header p{margin:0;color:var(--muted)}
-.src{font-size:.82rem;color:var(--muted);margin-top:6px}
-.src code{background:var(--soft);padding:1px 6px;border-radius:4px}
-.progress{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0 12px}
-.dot{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel);color:var(--muted);
-  font:600 .78rem/1 system-ui;cursor:pointer;display:grid;place-items:center}
-.dot.done{background:var(--soft);color:var(--ink)}
-.dot.cur{background:var(--accent);border-color:var(--accent);color:#fff}
-.diagram{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:16px}
+.src{font-size:.8rem;color:var(--muted);margin-top:8px}
+.src code{background:var(--soft);border:1px solid var(--line);padding:1px 6px;border-radius:5px;font-size:.76rem}
+.progress{display:flex;gap:4px;flex-wrap:wrap;margin:20px 0 12px}
+.dot{min-width:30px;height:26px;padding:0 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--muted);
+  font:500 .74rem/1 var(--mono);cursor:pointer;display:grid;place-items:center}
+.dot:hover{border-color:var(--wire);color:var(--ink)}
+.dot.done{color:var(--ink);background:var(--soft)}
+.dot.cur{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.diagram{background:var(--canvas);background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:16px 16px;
+  border:1px solid var(--line);border-radius:12px;padding:14px 10px 10px;margin-bottom:16px}
 .diagram .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.diagram svg{width:100%;min-width:620px;height:auto;display:block}
-.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.78rem;color:var(--muted);padding:4px 6px 0}
-.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c);border:1.5px solid var(--s)}
-.node rect{transition:opacity .2s,stroke-width .2s}
-.node text{font:600 13px system-ui;fill:var(--ink)}
-.node text.sub{font:400 11px system-ui;fill:var(--muted)}
-.node.dim{opacity:.35}
-.node.cur rect{stroke-width:3.5}
-.node{cursor:pointer}
-.edge path{fill:none;stroke:var(--muted);stroke-width:1.5}
-.edge text{font:400 10.5px system-ui;fill:var(--muted)}
-.edge.dim{opacity:.3}
-.edge.hot path{stroke:var(--accent);stroke-width:2.5}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
-.kicker{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);font-weight:700}
-.card h2{font-size:1.3rem;margin:4px 0 14px;line-height:1.3}
-h3{font-size:1rem;margin:22px 0 8px}
-.plain{font-size:1.04rem}
-.analogy{background:var(--accent-soft);border-radius:10px;padding:12px 14px;margin:12px 0}
-.analogy b{color:var(--accent)}
-details.code{margin-top:10px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-details.code summary{cursor:pointer;padding:10px 14px;background:var(--soft);font-size:.9rem}
-details.code pre{margin:0;padding:12px 14px;background:var(--code-bg);overflow-x:auto;font:12.5px/1.5 ui-monospace,Consolas,monospace}
-.ideas{display:grid;gap:8px}
-.idea{border:1px solid var(--line);border-radius:10px}
-.idea summary{cursor:pointer;padding:10px 14px;font-weight:600;list-style:none;display:flex;gap:10px;align-items:center}
+.diagram svg{width:100%;min-width:640px;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font:400 .74rem var(--sans);color:var(--muted);padding:8px 6px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{font:500 9.5px/1 var(--mono);font-style:normal;width:18px;height:18px;border-radius:4px;display:grid;place-items:center;background:var(--c);color:var(--g)}
+.node{cursor:pointer;transition:opacity .2s}
+.node .box{fill:var(--node);stroke:var(--node-line);stroke-width:1;transition:stroke .15s}
+.node:hover .box{stroke:var(--wire)}
+.node .ring{fill:none;stroke:var(--accent);stroke-width:4;opacity:0}
+.node text{font:500 13px var(--sans);fill:var(--ink)}
+.node text.sub{font:400 11px var(--sans);fill:var(--muted)}
+.node text.glyph{font:500 10px var(--mono)}
+.node.dim{opacity:.32}
+.node.cur .box{stroke:var(--accent);stroke-width:1.5}
+.node.cur .ring{opacity:.18}
+.node:focus{outline:none}
+.node:focus-visible .box{stroke:var(--accent)}
+.edge path{fill:none;stroke:var(--wire);stroke-width:1.2;transition:stroke .2s,opacity .2s}
+.edge .lab{opacity:0;transition:opacity .2s}
+.edge .lab rect{fill:var(--panel);stroke:var(--line)}
+.edge .lab text{font:400 10px var(--mono);fill:var(--muted)}
+.edge.dim{opacity:.25}
+.edge.lablayer{pointer-events:none}
+.edge.hot path{stroke:var(--accent);stroke-width:1.6;stroke-dasharray:5 4;animation:flow 1s linear infinite}
+.edge.hot .lab{opacity:1}
+.edge.hot .lab text{fill:var(--ink)}
+@keyframes flow{to{stroke-dashoffset:-9}}
+@media (prefers-reduced-motion: reduce){.edge.hot path{animation:none}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px}
+.kicker{font:500 .74rem var(--mono);color:var(--accent);letter-spacing:.02em}
+.card h2{font-size:1.32rem;margin:6px 0 14px;line-height:1.3;font-weight:600;letter-spacing:-.01em}
+h3{font-size:.95rem;margin:26px 0 10px;font-weight:600;display:flex;align-items:center;gap:8px}
+h3 .tag{font:500 .68rem var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
+.plain{font-size:1.02rem}
+.analogy{border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:0;background:var(--accent-soft);padding:12px 14px;margin:14px 0}
+.analogy b{color:var(--accent);font-weight:600}
+details.code{margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+details.code summary{cursor:pointer;padding:10px 14px;background:var(--soft);font-size:.86rem}
+details.code summary code{font-size:.8rem}
+details.code pre{margin:0;padding:14px;background:var(--code-bg);overflow-x:auto;font:12.5px/1.6 var(--mono);border-top:1px solid var(--line)}
+.ideas{display:grid;gap:6px}
+.idea{border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.idea:hover{border-color:var(--wire)}
+.idea summary{cursor:pointer;padding:10px 14px;font-weight:500;list-style:none;display:flex;gap:10px;align-items:center}
 .idea summary::-webkit-details-marker{display:none}
-.idea summary .n{background:var(--accent);color:#fff;border-radius:6px;padding:0 7px;font-size:.8rem}
-.idea summary::after{content:"+";margin-left:auto;color:var(--muted);font-weight:400}
+.idea summary .n{font:500 .72rem var(--mono);color:var(--accent);background:var(--accent-soft);border-radius:5px;padding:1px 7px}
+.idea summary::after{content:"+";margin-left:auto;color:var(--muted);font:400 1rem var(--mono)}
 .idea[open] summary::after{content:"−"}
 .idea .body{padding:0 14px 12px}
 .idea .body p{margin:6px 0}
-.lbl{font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
-.fails{display:grid;gap:10px}
-.fail{border:1px solid var(--line);border-left:4px solid var(--st);border-radius:10px;padding:12px 14px}
+.lbl{font:500 .68rem var(--mono);color:var(--muted);letter-spacing:.03em}
+.fails{display:grid;gap:8px}
+.fail{border:1px solid var(--line);border-left:3px solid var(--st);border-radius:0 10px 10px 0;padding:12px 14px}
 .fail .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
-.fail .top b{font-size:.98rem}
-.pill{font-size:.72rem;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap;color:var(--st);background:var(--stbg)}
+.fail .top b{font-size:.96rem;font-weight:600}
+.pill{font:500 .68rem var(--mono);padding:2px 8px;border-radius:5px;white-space:nowrap;color:var(--st);background:var(--stbg)}
 .fail p{margin:6px 0 0}
 .st-handled{--st:var(--ok);--stbg:var(--ok-bg)}
 .st-partial{--st:var(--part);--stbg:var(--part-bg)}
 .st-gap{--st:var(--gap);--stbg:var(--gap-bg)}
-.quiz{background:var(--soft);border-radius:10px;padding:14px}
+.quiz{border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:16px}
 .quiz button{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px;border-radius:8px;border:1px solid var(--line);
   background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
+.quiz button:hover{border-color:var(--wire)}
 .quiz button.right{border-color:var(--ok);background:var(--ok-bg)}
 .quiz button.wrong{border-color:var(--gap);background:var(--gap-bg)}
 .quiz .ex{margin-top:8px;display:none}
-table{width:100%;border-collapse:collapse;font-size:.92rem}
-th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--muted);font-weight:600;font-size:.8rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font:500 .7rem var(--mono)}
 .tablewrap{overflow-x:auto}
-.chip{display:inline-block;font-size:.75rem;padding:1px 8px;border-radius:999px;background:var(--soft);margin:2px 4px 2px 0;cursor:pointer;border:1px solid var(--line)}
-.stats{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 4px}
-.stat{flex:1 1 120px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.stat .v{font-size:1.5rem;font-weight:700}
-dl.gl dt{font-weight:700;margin-top:10px}
+.chip{display:inline-block;font:500 .7rem var(--mono);padding:1px 7px;border-radius:5px;background:var(--soft);margin:2px 4px 2px 0;cursor:pointer;border:1px solid var(--line)}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.stat{flex:1 1 120px;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stat .v{font:600 1.5rem var(--mono)}
+dl.gl dt{font-weight:600;margin-top:10px}
 dl.gl dd{margin:2px 0 0 0;color:var(--muted)}
 ul.take li{margin:4px 0}
 nav.bar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);z-index:5}
-nav.bar .in{max-width:1080px;margin:0 auto;padding:10px 16px;display:flex;gap:10px;align-items:center}
-nav.bar button{font:600 .95rem system-ui;padding:10px 18px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
-nav.bar button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+nav.bar .in{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;gap:10px;align-items:center}
+nav.bar button{font:500 .9rem var(--sans);padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+nav.bar button:hover:not(:disabled){border-color:var(--wire)}
+nav.bar button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 nav.bar button:disabled{opacity:.4;cursor:default}
-nav.bar .where{flex:1;text-align:center;color:var(--muted);font-size:.85rem}
+nav.bar .where{flex:1;text-align:center;color:var(--muted);font:400 .8rem var(--mono)}
 .hint{font-size:.78rem;color:var(--muted)}
+kbd{font:500 .7rem var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px}
 @media (max-width:600px){ .card{padding:16px} nav.bar .hint{display:none} }
+.node text.kind{font:500 9.5px var(--mono);letter-spacing:.06em}
+.tree{background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font:12.5px/1.6 var(--mono);margin:0;white-space:pre}
+table.dt td code{font-size:.78rem;background:var(--soft);border:1px solid var(--line);padding:0 4px;border-radius:4px;white-space:nowrap}
+table.dt td{font-size:.88rem}
+.tnote{margin:-4px 0 8px}
 </style>
 </head>
 <body>
@@ -126,11 +162,11 @@ nav.bar .where{flex:1;text-align:center;color:var(--muted);font-size:.85rem}
   <div class="diagram">
     <div class="scroll"><svg id="svg" role="img" aria-label="Flow diagram"></svg></div>
     <div class="legend">
-      <span style="--c:var(--edge-f);--s:var(--edge-s)">Entry point</span>
-      <span style="--c:var(--app-f);--s:var(--app-s)">Our code</span>
-      <span style="--c:var(--data-f);--s:var(--data-s)">Data / queue</span>
-      <span style="--c:var(--ext-f);--s:var(--ext-s)">Outside service</span>
-      <span style="--c:var(--risk-f);--s:var(--risk-s)">Failure path</span>
+      <span style="--c:var(--edge-c);--g:var(--edge-g)"><i>in</i>Entry point</span>
+      <span style="--c:var(--app-c);--g:var(--app-g)"><i>{ }</i>Our code</span>
+      <span style="--c:var(--data-c);--g:var(--data-g)"><i>db</i>Data / queue</span>
+      <span style="--c:var(--ext-c);--g:var(--ext-g)"><i>api</i>Outside service</span>
+      <span style="--c:var(--risk-c);--g:var(--risk-g)"><i>!</i>Failure path</span>
     </div>
   </div>
   <main class="card" id="card" aria-live="polite"></main>
@@ -138,7 +174,7 @@ nav.bar .where{flex:1;text-align:center;color:var(--muted);font-size:.85rem}
 <nav class="bar"><div class="in">
   <button id="prev">← Prev</button>
   <div class="where" id="where"></div>
-  <span class="hint">Use ← → keys</span>
+  <span class="hint"><kbd>←</kbd> <kbd>→</kbd> to move</span>
   <button id="next" class="primary">Next →</button>
 </div></nav>
 
@@ -159,36 +195,45 @@ $('source').innerHTML = F.source ? 'Source: <code>'+esc(F.source)+'</code>' : ''
 document.title = F.title;
 
 // ---------- diagram ----------
-const CW=180, CH=104, BW=148, BH=58, PAD=16;
+const CW=204, CH=112, BW=156, BH=66, PAD=18;
+const KIND = {edge:['in','ENTRY'], app:['{ }','CODE'], data:['db','DATA'], ext:['api','EXTERNAL'], risk:['!','RISK']};
 const nodeById = {}; F.nodes.forEach(n=>nodeById[n.id]=n);
 const maxC = Math.max(...F.nodes.map(n=>n.col)), maxR = Math.max(...F.nodes.map(n=>n.row));
 const W = (maxC+1)*CW + PAD*2 - (CW-BW), H = (maxR+1)*CH + PAD*2 - (CH-BH);
 const svg = $('svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
 const pos = n => ({x: PAD + n.col*CW, y: PAD + n.row*CH});
 const center = n => { const p=pos(n); return {x:p.x+BW/2, y:p.y+BH/2}; };
-function clip(a, b){ // point on a's rectangle border toward b
-  const dx=b.x-a.x, dy=b.y-a.y; if(!dx && !dy) return a;
-  const sx = dx ? (BW/2+4)/Math.abs(dx) : Infinity, sy = dy ? (BH/2+4)/Math.abs(dy) : Infinity;
-  const s=Math.min(sx,sy); return {x:a.x+dx*s, y:a.y+dy*s};
+function port(n, toward){ // mid-point of the side of n that faces `toward`
+  const c=center(n), dx=toward.x-c.x, dy=toward.y-c.y;
+  if(Math.abs(dx)*BH >= Math.abs(dy)*BW) return {x:c.x+Math.sign(dx)*(BW/2+3), y:c.y, h:true};
+  return {x:c.x, y:c.y+Math.sign(dy)*(BH/2+3), h:false};
 }
-let html = `<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>`;
+const ellip = (t,max) => t.length>max ? t.slice(0,max-1)+'…' : t;
+let labs = '';
+let html = `<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1L9,5L0,9z" fill="context-stroke"/></marker></defs>`;
 F.edges.forEach((e,k)=>{
   const A=nodeById[e.from], B=nodeById[e.to]; if(!A||!B) return;
-  const a=clip(center(A),center(B)), b=clip(center(B),center(A));
-  const mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
-  html += `<g class="edge" data-from="${esc(e.from)}" data-to="${esc(e.to)}" style="color:var(--muted)">
-    <path d="M${a.x},${a.y}L${b.x},${b.y}" marker-end="url(#ar)" ${e.dashed?'stroke-dasharray="5 4"':''}/>
-    ${e.label?`<text x="${mx}" y="${my-5}" text-anchor="middle">${esc(e.label)}</text>`:''}</g>`;
+  const a=port(A,center(B)), b=port(B,center(A));
+  const c = a.h ? `C${(a.x+b.x)/2},${a.y} ${(a.x+b.x)/2},${b.y}` : `C${a.x},${(a.y+b.y)/2} ${b.x},${(a.y+b.y)/2}`;
+  const mx=(a.x+b.x)/2, my=(a.y+b.y)/2, lw=e.label?e.label.length*6.2+12:0;
+  html += `<g class="edge" data-from="${esc(e.from)}" data-to="${esc(e.to)}">
+    <path d="M${a.x},${a.y}${c} ${b.x},${b.y}" marker-end="url(#ar)"/>
+    </g>`;
+  if(e.label) labs += `<g class="edge lablayer" data-from="${esc(e.from)}" data-to="${esc(e.to)}"><g class="lab"><rect x="${mx-lw/2}" y="${my-9}" width="${lw}" height="18" rx="4"/><text x="${mx}" y="${my+3.5}" text-anchor="middle">${esc(e.label)}</text></g></g>`;
 });
 F.nodes.forEach(n=>{
-  const p=pos(n), k=n.kind||'app';
+  const p=pos(n), k=KIND[n.kind]?n.kind:'app', [glyph,kname]=KIND[k];
   const stepIdx = F.steps.findIndex(s=>s.node===n.id);
-  html += `<g class="node" data-id="${esc(n.id)}" data-step="${stepIdx}" tabindex="0">
-    <rect x="${p.x}" y="${p.y}" width="${BW}" height="${BH}" rx="10" fill="var(--${k}-f)" stroke="var(--${k}-s)" stroke-width="1.6"/>
-    <text x="${p.x+BW/2}" y="${p.y+25}" text-anchor="middle">${esc(n.label)}</text>
-    <text class="sub" x="${p.x+BW/2}" y="${p.y+42}" text-anchor="middle">${esc(n.sub||'')}</text></g>`;
+  html += `<g class="node" data-id="${esc(n.id)}" data-step="${stepIdx}" tabindex="0" role="button" aria-label="${esc(n.label)}">
+    <rect class="ring" x="${p.x-3}" y="${p.y-3}" width="${BW+6}" height="${BH+6}" rx="11"/>
+    <rect class="box" x="${p.x}" y="${p.y}" width="${BW}" height="${BH}" rx="8"/>
+    <rect x="${p.x+10}" y="${p.y+12}" width="24" height="24" rx="5" fill="var(--${k}-c)"/>
+    <text class="glyph" x="${p.x+22}" y="${p.y+27.5}" text-anchor="middle" style="fill:var(--${k}-g)">${glyph}</text>
+    <text class="kind" x="${p.x+44}" y="${p.y+20}" style="fill:var(--${k}-g)" data-k="${kname}">${kname}</text>
+    <text x="${p.x+44}" y="${p.y+36}">${esc(ellip(n.label,16))}</text>
+    <text class="sub" x="${p.x+44}" y="${p.y+52}">${esc(ellip(n.sub||'',19))}</text><title>${esc(n.label)}${n.sub?' — '+esc(n.sub):''}</title></g>`;
 });
-svg.innerHTML = html;
+svg.innerHTML = html + labs;
 svg.querySelectorAll('.node').forEach(g=>{
   const go=()=>{ const s=+g.dataset.step; if(s>=0) show(s+1); };
   g.addEventListener('click', go);
@@ -202,11 +247,11 @@ function paintDiagram(page){
     const id=g.dataset.id;
     g.classList.toggle('cur', id===active);
     g.classList.toggle('dim', !!active && id!==active && !visited.has(id));
+    const kt=g.querySelector('.kind'); kt.textContent = kt.dataset.k + (id===active?' · NOW':'');
   });
   svg.querySelectorAll('.edge').forEach(g=>{
     const hot = active && (g.dataset.to===active || g.dataset.from===active);
     g.classList.toggle('hot', !!hot);
-    g.style.color = hot ? 'var(--accent)' : 'var(--muted)';
     g.classList.toggle('dim', !!active && !hot);
   });
 }
@@ -214,7 +259,7 @@ function paintDiagram(page){
 // ---------- progress ----------
 function paintProgress(){
   $('progress').innerHTML = pages.map((p,i)=>{
-    const label = p.type==='intro' ? '★' : p.type==='summary' ? '✓' : (p.i+1);
+    const label = p.type==='intro' ? 'start' : p.type==='summary' ? 'end' : (p.i+1);
     const title = p.type==='intro' ? 'Big picture' : p.type==='summary' ? 'Summary' : p.s.title;
     return `<button class="dot ${i===cur?'cur':i<cur?'done':''}" data-i="${i}" title="${esc(title)}" aria-label="${esc(title)}">${label}</button>`;
   }).join('');
@@ -222,16 +267,27 @@ function paintProgress(){
 }
 
 // ---------- renderers ----------
+function cell(c){ return esc(c).replace(/`([^`]+)`/g,'<code>$1</code>'); }
+function tablesHTML(tables){
+  if(!tables||!tables.length) return '';
+  return tables.map(t=>`<h3>${esc(t.title||'')}</h3>${t.note?`<p class="hint tnote">${cell(t.note)}</p>`:''}
+    <div class="tablewrap"><table class="dt"><tr>${t.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr>
+    ${t.rows.map(r=>`<tr>${r.map(c=>`<td>${cell(c)}</td>`).join('')}</tr>`).join('')}</table></div>`).join('');
+}
+function treesHTML(trees){
+  if(!trees) return '';
+  return [].concat(trees).map(t=>`<h3>${esc(t.title||'Decision tree')}</h3><pre class="tree">${esc(t.text)}</pre>`).join('');
+}
 function ideasHTML(ideas){
   if(!ideas||!ideas.length) return '';
-  return `<h3>💡 System-design ideas used here</h3><div class="ideas">` + ideas.map((d,k)=>`
+  return `<h3>System-design ideas used here</h3><div class="ideas">` + ideas.map((d,k)=>`
     <details class="idea"><summary><span class="n">${k+1}</span>${esc(d.name)}</summary>
     <div class="body"><p><span class="lbl">What it means</span><br>${esc(d.plain)}</p>
     <p><span class="lbl">How this code uses it</span><br>${esc(d.here)}</p></div></details>`).join('') + `</div>`;
 }
 function failsHTML(fails){
   if(!fails||!fails.length) return '';
-  return `<h3>🔥 What can go wrong, and what the code does about it</h3><div class="fails">` + fails.map(f=>`
+  return `<h3>What can go wrong, and what the code does about it</h3><div class="fails">` + fails.map(f=>`
     <div class="fail st-${esc(f.status)}"><div class="top"><b>${esc(f.what)}</b><span class="pill">${STATUS[f.status]||esc(f.status)}</span></div>
     <p><span class="lbl">What happens</span><br>${esc(f.effect)}</p>
     <p><span class="lbl">How it's handled</span><br>${esc(f.handling)}</p>
@@ -239,7 +295,7 @@ function failsHTML(fails){
 }
 function quizHTML(q, key){
   if(!q) return '';
-  return `<h3>🧠 Check yourself</h3><div class="quiz" data-key="${key}"><p style="margin-top:0"><b>${esc(q.q)}</b></p>
+  return `<h3>Check yourself</h3><div class="quiz" data-key="${key}"><p style="margin-top:0"><b>${esc(q.q)}</b></p>
     ${q.options.map((o,k)=>`<button data-k="${k}">${esc(o)}</button>`).join('')}
     <div class="ex">${esc(q.explain)}</div></div>`;
 }
@@ -250,7 +306,7 @@ function wireQuiz(q){
     box.querySelectorAll('button').forEach(x=>{ x.classList.remove('right','wrong'); if(+x.dataset.k===q.answer) x.classList.add('right'); });
     if(k!==q.answer) b.classList.add('wrong');
     const ex=box.querySelector('.ex'); ex.style.display='block';
-    ex.innerHTML = (k===q.answer?'✅ <b>Right.</b> ':'❌ <b>Not quite.</b> ') + esc(q.explain);
+    ex.innerHTML = (k===q.answer?'<b style="color:var(--ok)">Right.</b> ':'<b style="color:var(--gap)">Not quite.</b> ') + esc(q.explain);
   });
 }
 
@@ -269,8 +325,9 @@ function renderStep(s,i){
   return `<div class="kicker">Step ${i+1} of ${F.steps.length} · ${esc(node.label||'')}</div><h2>${esc(s.title)}</h2>
     <p class="plain">${esc(s.plain)}</p>
     ${s.analogy?`<div class="analogy"><b>Think of it like this:</b> ${esc(s.analogy)}</div>`:''}
-    ${s.why?`<h3>🤔 Why is it built this way?</h3><p>${esc(s.why)}</p>`:''}
-    ${s.code?`<details class="code"><summary>📄 See the real code: <code>${esc(s.code.file)}${s.code.lines?':'+esc(s.code.lines):''}</code></summary><pre><code>${esc(s.code.snippet)}</code></pre></details>`:''}
+    ${s.why?`<h3>Why is it built this way?</h3><p>${esc(s.why)}</p>`:''}
+    ${s.code?`<details class="code"><summary>See the real code: <code>${esc(s.code.file)}${s.code.lines?':'+esc(s.code.lines):''}</code></summary><pre><code>${esc(s.code.snippet)}</code></pre></details>`:''}
+    ${treesHTML(s.trees)}${tablesHTML(s.tables)}
     ${ideasHTML(s.ideas)}${failsHTML(s.failures)}${quizHTML(s.quiz,i)}`;
 }
 function renderSummary(){
@@ -290,12 +347,13 @@ function renderSummary(){
       <div class="stat st-partial"><div class="v" style="color:var(--st)">${count('partial')}</div><div class="hint">partly handled</div></div>
       <div class="stat st-gap"><div class="v" style="color:var(--st)">${count('gap')}</div><div class="hint">not handled</div></div>
     </div>
-    ${F.takeaways?`<h3>🎯 Key lessons</h3><ul class="take">${F.takeaways.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
-    <h3>💡 Every design idea in this flow</h3><div class="tablewrap"><table><tr><th>#</th><th>Idea</th><th>What it means</th><th>Where</th></tr>
+    ${F.takeaways?`<h3>Key lessons</h3><ul class="take">${F.takeaways.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
+    <h3>Every design idea in this flow</h3><div class="tablewrap"><table><tr><th>#</th><th>Idea</th><th>What it means</th><th>Where</th></tr>
     ${[...ideaMap.values()].map((v,k)=>`<tr><td>${k+1}</td><td><b>${esc(v.d.name)}</b></td><td>${esc(v.d.plain)}</td><td>${v.steps.map(chip).join('')}</td></tr>`).join('')}</table></div>
-    <h3>🔥 All failures, worst first</h3><div class="tablewrap"><table><tr><th>Status</th><th>Failure</th><th>Fix / handling</th><th>Where</th></tr>
+    <h3>All failures, worst first</h3><div class="tablewrap"><table><tr><th>Status</th><th>Failure</th><th>Fix / handling</th><th>Where</th></tr>
     ${sorted.map(f=>`<tr class="st-${esc(f.status)}"><td><span class="pill">${STATUS[f.status]||esc(f.status)}</span></td><td>${esc(f.what)}</td><td>${esc(f.fix||f.handling)}</td><td>${chip(f.i)}</td></tr>`).join('')}</table></div>
-    ${F.glossary?`<h3>📖 Glossary</h3><dl class="gl">${F.glossary.map(g=>`<dt>${esc(g.term)}</dt><dd>${esc(g.def)}</dd>`).join('')}</dl>`:''}`;
+    ${tablesHTML(F.appendix)}
+    ${F.glossary?`<h3>Glossary</h3><dl class="gl">${F.glossary.map(g=>`<dt>${esc(g.term)}</dt><dd>${esc(g.def)}</dd>`).join('')}</dl>`:''}`;
 }
 
 function show(i){
